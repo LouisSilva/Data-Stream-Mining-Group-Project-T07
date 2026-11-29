@@ -38,7 +38,7 @@ from pathlib import Path
 import numpy as np
 from tqdm.auto import tqdm
 
-from experiments.utils.datasets import load_stream_to_numpy, min_max_scale
+from experiments.utils.datasets import load_stream_to_numpy, online_min_max_scale
 from experiments.utils.metrics import compute_metric_histories
 from experiments.utils.latex import build_ablation_latex_table
 from experiments.utils.plotting import plot_ablation_metric
@@ -149,7 +149,7 @@ class AblationExperimentRunner(ExperimentRunner):
                 print(f"  [SKIP] {dataset_name}: failed to load ({e}).")
                 continue
 
-            X, _, _ = min_max_scale(X_raw)
+            X = online_min_max_scale(X_raw)
             n_samples, n_features = X.shape
             n_classes = int(len(np.unique(y)))
 
@@ -236,7 +236,7 @@ class AblationExperimentRunner(ExperimentRunner):
                 }
                 
                 if curves:
-                    plot_ablation_metric(self.config["plotting"], dataset_name, curves, dataset_outdir, metric, self.drift_markers)
+                    plot_ablation_metric(self.config["plotting"], dataset_outdir, dataset_name, curves, metric, self.drift_markers)
 
         tex_path = os.path.join(self.experiment_config["base_outdir"], "exp_ablation_summary.tex")
         build_ablation_latex_table(summary_rows, tex_path, self.metrics_to_use)

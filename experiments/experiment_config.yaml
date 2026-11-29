@@ -3,7 +3,7 @@ models:
     kind: nf
     import: src.baseline.ENF_UnimNeuron_Safe:EvolvingNeuroFuzzyUnimSafe
     parameters:
-      max_rules: 5
+      max_rules: 500
       safe_threshold: 0.07
       min_firing_for_update: 0.05
       tau_merge: 0.62
@@ -13,7 +13,7 @@ models:
     kind: nf
     import: src.proposed.ENF_UnimNeuron_Safe_Local:EvolvingNeuroFuzzyUnimSafeLocal
     parameters:
-      max_rules: 5
+      max_rules: 500
       safe_threshold: 0.07
       min_firing_for_update: 0.05
       tau_merge: 0.62
@@ -117,8 +117,9 @@ datasets:
 
 experiments:
   sota_comparison:
-    models: [ENF_Unim_Safe, ENF_Unim_Safe_Local, ENF_Unim_PA]
-    datasets: [Elec2_real, Bananas_real, ConceptDrift_Agrawal, Sine_synth]
+    models: [ENF_Unim_Safe, ENF_Unim_Safe_Local]
+    #datasets: [Elec2_real]
+    datasets: [Sine_synth, Bananas_real, Elec2_real, ConceptDrift_Agrawal]
     metrics: [Accuracy, Macro-F1]
     experiment_mode: complete # Default is "complete" for final paper results.
     base_outdir: results/sota
@@ -128,8 +129,8 @@ experiments:
     batch_evolve: 20
     
   ablation:
-    models: [ENF_Unim_Safe, ENF_Unim_PA, ENF_Unim_Safe_Local]
-    datasets: [Elec2_real, Bananas_real, ConceptDrift_Agrawal, Sine_synth]
+    models: [ENF_Unim_Safe, ENF_Unim_Safe_Local]
+    datasets: [Sine_synth, Bananas_real, Elec2_real, ConceptDrift_Agrawal]
     ablations: [FULL, FIXED_AND, FIXED_OR, FIXED_COMP, NO_W]
     metrics: [Accuracy, Macro-F1]
     experiment_mode: complete

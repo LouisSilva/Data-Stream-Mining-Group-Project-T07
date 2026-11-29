@@ -63,10 +63,10 @@ from typing import Any, Dict, List
 import numpy as np
 from tqdm.auto import tqdm
 
-from experiments.utils.datasets import load_stream_to_numpy, min_max_scale
+from experiments.utils.datasets import load_stream_to_numpy, online_min_max_scale
 from experiments.utils.metrics import compute_metric_histories, Metric
-from experiments.utils.latex import build_sota_latex_table, build_stats_tables, export_rules_latex
-from experiments.utils.plotting import plot_all_models_metric, plot_all_models_rules
+from experiments.utils.latex import build_sota_latex_table, build_stats_tables, export_rules_latex, build_sota_predictive_performance_latex_table
+from experiments.utils.plotting import plot_all_models_metric, plot_all_models_rules, plot_all_models_sigma_heatmap
 from experiments.utils.evaluation import SafeEFSWrapper, prequential_nf_generic, prequential_efs
 from experiments.experiment_runner import ExperimentRunner
 
@@ -90,6 +90,7 @@ class ModelComparisonExperimentRunner(ExperimentRunner):
             metric: [] for metric in self.metrics_to_use
         }
 
+        # Loop over each dataset
         for dataset_name, dataset in self.datasets_to_compare.items():
             print(f"\n=== DATASET: {dataset_name} ===")
             
@@ -97,12 +98,13 @@ class ModelComparisonExperimentRunner(ExperimentRunner):
             X_raw, y, feature_names = load_stream_to_numpy(dataset, n_max=n_max)
             n_samples, n_features = X_raw.shape
             n_classes = len(np.unique(y))
-            X, _, _ = min_max_scale(X_raw)
+            X = online_min_max_scale(X_raw)
             
             dataset_outdir = os.path.join(self.experiment_config["base_outdir"], dataset_name)
             os.makedirs(dataset_outdir, exist_ok=True)
             results_for_dataset: Dict[str, Dict[str, Any]] = {}
 
+            # For each dataset, we loop over each model
             for model_name in self.models_to_compare:
                 print(f"  -> Model: {model_name}")
                 model_cls = self.model_classes[model_name]
@@ -152,12 +154,13 @@ class ModelComparisonExperimentRunner(ExperimentRunner):
                     values = result["metric_histories"][metric]
                     report_metrics.append(
                         f"{metric.label}_final={values[-1]:.4f} | "
-                        f"{metric.label}_mean={np.nanmean(values):.4f}"
+                        f"{metric.label}_mean={np.nanmean(values):.4f} | "
+                        f"{metric.label}_std={np.nanstd(values):.4f}"
                     )
 
                 print(
-                    f"[RESULT] mode={self.experiment_config["experiment_mode"]:8s} | dataset={dataset_name:18s} | "
-                    f"model={model_name:20s} | N={n_samples:5d} | "
+                    f"[RESULT] mode={self.experiment_config["experiment_mode"]} | dataset={dataset_name} | "
+                    f"model={model_name} | N={n_samples:5d} | "
                     + " | ".join(report_metrics)
                     + f" | Rules_final={result['n_rules_final']} | Time={exec_time:.1f}s | "
                     + f"Pred_fallbacks={result['pred_fallbacks']} | "
@@ -175,9 +178,31 @@ class ModelComparisonExperimentRunner(ExperimentRunner):
                         latex_env="enumerate",
                     )
 
-            plot_all_models_rules(self.config["plotting"], dataset_name, results_for_dataset, dataset_outdir, self.drift_markers)
+            # Call all the plotting functions we want
+            plot_all_models_rules(
+                self.config["plotting"], 
+                dataset_outdir, 
+                dataset_name, 
+                results_for_dataset, 
+                self.drift_markers
+            )
+            plot_all_models_sigma_heatmap(
+                self.config["plotting"],
+                dataset_outdir,
+                dataset_name,
+                results_for_dataset,
+                self.drift_markers,
+            )
+
             for metric in self.metrics_to_use:
-                plot_all_models_metric(self.config["plotting"], dataset_name, results_for_dataset, dataset_outdir, metric, self.drift_markers)
+                plot_all_models_metric(
+                    self.config["plotting"], 
+                    dataset_outdir, 
+                    dataset_name, 
+                    results_for_dataset, 
+                    metric, 
+                    self.drift_markers
+                )
 
                 metric_means_for_stats[metric].append([
                     float(np.nanmean(results_for_dataset[model_name]["metric_histories"][metric]))
@@ -187,6 +212,9 @@ class ModelComparisonExperimentRunner(ExperimentRunner):
         tex_path = os.path.join(self.experiment_config["base_outdir"], "exp_stream_summary.tex")
         build_sota_latex_table(summary_rows, tex_path, self.metrics_to_use)
         print(f"\nLaTeX summary table saved to: {tex_path}")
+
+        tex_path = os.path.join(self.experiment_config["base_outdir"], "exp_predictive_performance.tex")
+        build_sota_predictive_performance_latex_table(summary_rows, tex_path, self.metrics_to_use)
 
         if len(self.datasets_to_compare) >= 2 and len(self.models_to_compare) >= 3:
             for metric in self.metrics_to_use:

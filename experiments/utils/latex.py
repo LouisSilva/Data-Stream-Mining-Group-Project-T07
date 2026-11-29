@@ -41,10 +41,10 @@ def build_sota_latex_table(rows: List[Dict[str, Any]], outpath: str, metrics: Li
     """Create columns only for the configured metrics."""
     metric_columns = []
     for metric in metrics:
-        metric_columns.extend(
-            [(f"{metric.label}$_{{final}}$", f"{metric.suffix}_final"),
-             (f"{metric.label}$_{{mean}}$", f"{metric.suffix}_mean")]
-        )
+        metric_columns.extend([
+            (f"{metric.label}$_{{final}}$", f"{metric.suffix}_final"),
+            (f"{metric.label}$_{{mean}}$", f"{metric.suffix}_mean"),
+        ])
 
     header_labels = ["Mode", "Dataset", "Model", "$N$"]
     header_labels += [name for name, _ in metric_columns]
@@ -76,6 +76,98 @@ def build_sota_latex_table(rows: List[Dict[str, Any]], outpath: str, metrics: Li
     lines += [r"\bottomrule", r"\end{tabular}", r"\end{table}"]
     with open(outpath, "w", encoding="utf-8") as file:
         file.write("\n".join(lines))
+
+
+def build_sota_predictive_performance_latex_table(
+    rows: List[Dict[str, Any]],
+    outpath: str,
+    metrics: List[Metric],
+):
+    """Generate LaTeX splitcell rows comparing baseline and proposed models."""
+
+    datasets = ["Sine_synth", "Bananas_real", "Elec2_real", "ConceptDrift_Agrawal"]
+
+    baseline_model = "ENF_Unim_Safe"
+    proposed_model = "ENF_Unim_Safe_Local"
+
+    def get_result(dataset: str, model: str):
+        print(dataset)
+        print(rows)
+        matches = [
+            row for row in rows
+            if row["dataset"].lower() == dataset.lower()
+            and row["model"] == model
+        ]
+
+        return matches[0]
+
+    def splitcell(top: str, bottom: str) -> str:
+        return rf"\splitcell{{{top}}}{{{bottom}}}"
+
+    def splitcellflat(top: str, bottom: str, width: int = None) -> str:
+        if width is None:
+            return rf"\splitcellflat{{{top}}}{{{bottom}}}"
+        else:
+            return rf"\splitcellflat[{{{width}}}]{{{top}}}{{{bottom}}}"
+
+    def format_final(row, metric):
+        return f"{row[f'{metric.suffix}_final']:.3f}"
+
+    def format_mean_std(row, metric):
+        mean = row[f"{metric.suffix}_mean"]
+        std = row[f"{metric.suffix}_std"]
+
+        return rf"${mean:.3f} \pm {std:.3f}$"
+
+    lines = []
+
+    for dataset in datasets:
+        baseline = get_result(dataset, baseline_model)
+        proposed = get_result(dataset, proposed_model)
+
+        entries = [_latex_escape(dataset)]
+
+        for metric in metrics:
+            # Final
+            entries.append(
+                splitcell(
+                    format_final(baseline, metric),
+                    format_final(proposed, metric),
+            ))
+
+            # Mean ± standard deviation
+            entries.append(
+                splitcellflat(
+                    format_mean_std(baseline, metric),
+                    format_mean_std(proposed, metric),
+                    1.8
+            ))
+
+        # Execution time
+        entries.append(
+            splitcell(
+                f"{baseline['time_s']:.1f}",
+                f"{proposed['time_s']:.1f}",
+        ))
+
+        entries.append(
+            splitcell(
+                f"{baseline['pred_fallbacks']}",
+                f"{proposed['pred_fallbacks']}",
+        ))
+
+        entries.append(
+            splitcell(
+                f"{baseline['P_instabilities']}",
+                f"{proposed['P_instabilities']}",
+        ))
+
+        lines.append("\n    & ".join(entries) + r" \\")
+
+    lines.append(r"\bottomrule")
+
+    with open(outpath, "w", encoding="utf-8") as file:
+        file.write("\n".join(lines) + "\n")
 
 
 def build_ablation_latex_table(rows: List[Dict[str, Any]], outpath: str, metrics: List[Metric]):

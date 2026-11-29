@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 from typing import Dict
 from pathlib import Path
 
@@ -8,6 +7,8 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.figure import Figure
+from matplotlib.colors import Normalize, ListedColormap
+from matplotlib.ticker import MaxNLocator
 import numpy as np
 
 from experiments.utils.metrics import Metric
@@ -68,11 +69,11 @@ def save_figure(fig: Figure, filepath: str | Path) -> None:
 
 
 def plot_all_models_metric(
-    plotting_config: dict, 
-    dataset_name, 
-    model_results, 
-    outdir, 
-    metric: Metric, 
+    plotting_config: dict,
+    outdir: str,
+    dataset_name: str,
+    model_results,
+    metric: Metric,
     drift_markers: dict
 ) -> None:
     """Cumulative prequential curve for one selected metric."""
@@ -101,10 +102,10 @@ def plot_all_models_metric(
 
 
 def plot_all_models_rules(
-    plotting_config: dict, 
-    dataset_name, 
-    model_results, 
-    outdir, 
+    plotting_config: dict,
+    outdir: str,
+    dataset_name: str,
+    model_results,
     drift_markers: dict
 ) -> None:
     """One figure per dataset: rule-count evolution curves (when available)."""
@@ -145,12 +146,298 @@ def plot_all_models_rules(
     save_figure(fig, Path(outdir) / f"{dataset_name}_rules_all_models.png")
 
 
+def plot_all_models_sigma_heatmap(
+    plotting_config: dict,
+    outdir: str,
+    dataset_name,
+    model_results,
+    drift_markers: dict,
+) -> None:
+    """
+    Plot rule-sigma evolution as heatmaps.
+
+    Each row corresponds to a persistent rule ID.
+    Each column corresponds to a recorded time checkpoint.
+
+    Missing values (before rule creation or after deletion)
+    are shown in white.
+
+    All models share the same colour scale.
+    """
+
+    set_plot_style(plotting_config)
+
+    # ---------------------------------------------------------
+    # 1. Collect available sigma histories
+    # ---------------------------------------------------------
+
+    available = {
+        name: result["sigma_history"]
+        for name, result in model_results.items()
+        if result.get("sigma_history")
+    }
+
+    if not available:
+        return
+
+    all_times = sorted({
+        int(t)
+        for history in available.values()
+        for trajectory in history.values()
+        for t, _ in trajectory
+    })
+
+    all_sigmas = np.asarray([
+        float(sigma)
+        for history in available.values()
+        for trajectory in history.values()
+        for _, sigma in trajectory
+        if np.isfinite(sigma)
+    ])
+
+    if not all_times or all_sigmas.size == 0:
+        return
+
+    time_to_col = {
+        t: i for i, t in enumerate(all_times)
+    }
+
+    max_rule_id = max(
+        int(rule_id)
+        for history in available.values()
+        for rule_id in history
+    )
+
+    n_rows = max_rule_id + 1
+    n_cols = len(all_times)
+
+    # ---------------------------------------------------------
+    # 2. Shared colour normalization
+    # ---------------------------------------------------------
+
+    # Start at zero, but prevent a few extreme initial
+    # sigma values from dominating the entire heatmap.
+    vmin = 0.0
+
+    vmax = float(np.percentile(all_sigmas, 99.5))
+    vmax = max(vmax, 1e-8)
+
+    has_clipped_values = bool(np.max(all_sigmas) > vmax)
+
+    norm = Normalize(
+        vmin=vmin,
+        vmax=vmax,
+        clip=True,
+    )
+
+    # Truncate the darkest portion of magma so that
+    # small positive sigmas remain distinguishable
+    # from the black "no rule" background.
+    base_cmap = plt.get_cmap("magma")
+
+    cmap = ListedColormap(
+        base_cmap(np.linspace(0.15, 1.0, 256))
+    )
+
+    cmap.set_bad("black")
+
+    # ---------------------------------------------------------
+    # 3. Exact checkpoint boundaries
+    # ---------------------------------------------------------
+
+    times = np.asarray(all_times, dtype=float)
+
+    # Each column represents the snapshot recorded at
+    # the end of its corresponding time interval.
+    x_edges = np.concatenate(([0.0], times))
+
+    # Row r is centred at y = r.
+    y_edges = np.arange(n_rows + 1) - 0.5
+
+    # ---------------------------------------------------------
+    # 4. Figure layout
+    # ---------------------------------------------------------
+
+    n_models = len(available)
+
+    # Increase panel height slightly if there are many IDs.
+    panel_height = max(
+        2.0,
+        min(4.0, n_rows / 20.0),
+    )
+
+    fig_height = 0.9 + n_models * panel_height
+    fig = plt.figure(
+        figsize=(7.0, fig_height),
+        facecolor="white",
+    )
+
+    # Dedicated column for the colour bar.
+    # This avoids overlaps with subplot axes.
+    gs = fig.add_gridspec(
+        nrows=n_models,
+        ncols=2,
+        width_ratios=[1, 0.025],
+        left=0.10,
+        right=0.91,
+        bottom=0.12,
+        top=0.87,
+        hspace=0.25,
+        wspace=0.05,
+    )
+
+    axes = []
+
+    for i in range(n_models):
+        ax = fig.add_subplot(
+            gs[i, 0],
+            sharex=axes[0] if axes else None,
+        )
+        axes.append(ax)
+
+    cax = fig.add_subplot(gs[:, 1])
+
+    # ---------------------------------------------------------
+    # 5. Plot heatmaps
+    # ---------------------------------------------------------
+
+    display_names = {
+        "ENF_Unim_Safe": "Global dispersion (baseline)",
+        "ENF_Unim_Safe_Local": "Local dispersion",
+    }
+
+    mesh = None
+    for ax, (model_name, history) in zip(
+        axes,
+        available.items(),
+    ):
+        # Missing values remain NaN.
+        sigma_matrix = np.full(
+            (n_rows, n_cols),
+            np.nan,
+            dtype=float,
+        )
+
+        for rule_id, trajectory in history.items():
+            row = int(rule_id)
+            for t, sigma in trajectory:
+                col = time_to_col[int(t)]
+                sigma_matrix[row, col] = float(sigma)
+
+        masked = np.ma.masked_invalid(sigma_matrix)
+        mesh = ax.pcolormesh(
+            x_edges,
+            y_edges,
+            masked,
+            cmap=cmap,
+            norm=norm,
+            shading="flat",
+            rasterized=True,
+        )
+
+        # Black means no rule exists.
+        ax.set_facecolor("black")
+
+        # Actual rule-ID coordinates, including gaps.
+        ax.set_ylim(-0.5, max_rule_id + 0.5)
+        ax.set_xlim(0, times[-1])
+
+        ax.yaxis.set_major_locator(
+            MaxNLocator(
+                nbins=7,
+                integer=True,
+            )
+        )
+
+        ax.set_ylabel(
+            "Rule ID",
+            fontsize=9,
+        )
+
+        ax.set_title(
+            display_names.get(
+                model_name,
+                model_name.replace("_", " "),
+            ),
+            fontsize=10,
+            pad=6,
+        )
+
+        ax.tick_params(
+            axis="both",
+            labelsize=8,
+            direction="out",
+            length=3,
+        )
+
+        # Thin, unobtrusive frame.
+        for spine in ax.spines.values():
+            spine.set_linewidth(0.7)
+            spine.set_color("0.3")
+
+        # No gridlines over the heatmap.
+        ax.grid(False)
+
+        # Keep existing drift annotations.
+        _draw_drift_markers(
+            ax,
+            dataset_name,
+            drift_markers,
+        )
+
+    # Only show x-axis labels on bottom subplot.
+    for ax in axes[:-1]:
+        ax.tick_params(labelbottom=False)
+
+    axes[-1].set_xlabel(
+        "Time step",
+        fontsize=9,
+    )
+
+    # ---------------------------------------------------------
+    # 6. Shared colour bar
+    # ---------------------------------------------------------
+
+    cbar = fig.colorbar(
+        mesh,
+        cax=cax,
+        extend="max" if has_clipped_values else "neither",
+    )
+
+    cbar.set_label(
+        r"Rule dispersion $\sigma_r$",
+        fontsize=9,
+        labelpad=8,
+    )
+
+    cbar.ax.tick_params(
+        labelsize=8,
+        length=3,
+    )
+
+    cbar.outline.set_linewidth(0.7)
+
+    # ---------------------------------------------------------
+    # 7. Title and export
+    # ---------------------------------------------------------
+
+    fig.suptitle(
+        f"{dataset_name.replace('_', ' ')}"
+        " — Rule dispersion evolution",
+        fontsize=12,
+        y=0.97,
+    )
+
+
+    save_figure(fig, Path(outdir) / f"{dataset_name}_sigma_heatmap.png")
+
+
 def plot_ablation_metric(
     plotting_config: dict,
-    dataset_name: str, 
-    curves: Dict[str, np.ndarray], 
     outdir: str,
-    metric: Metric, 
+    dataset_name: str,
+    curves: Dict[str, np.ndarray],
+    metric: Metric,
     drift_markers: dict,
 ) -> None:
     set_plot_style(plotting_config)

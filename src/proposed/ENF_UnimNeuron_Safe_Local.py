@@ -349,7 +349,7 @@ class EvolvingNeuroFuzzyUnimSafeLocal:
         w_old = r_old.support / float(total_support)
         w_new = r_new.support / float(total_support)
 
-        r_old.local_X2 = w_old * r_old.local_X2 + w_new * r_new.localX2
+        r_old.local_X2 = w_old * r_old.local_X2 + w_new * r_new.local_X2
         r_old.center = w_old * r_old.center + w_new * r_new.center
         r_old.sigma = float(w_old * r_old.sigma + w_new * r_new.sigma)
         r_old.w = w_old * r_old.w + w_new * r_new.w

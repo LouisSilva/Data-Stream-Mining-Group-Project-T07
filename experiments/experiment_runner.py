@@ -79,6 +79,7 @@ class ExperimentRunner(ABC):
             values = result["metric_histories"][metric]
             row[f"{metric.suffix}_final"] = float(values[-1])
             row[f"{metric.suffix}_mean"] = float(np.nanmean(values))
+            row[f"{metric.suffix}_std"] = float(np.nanstd(values))
         return row
 
     def _is_model_allowed(self, model_name: str) -> bool:

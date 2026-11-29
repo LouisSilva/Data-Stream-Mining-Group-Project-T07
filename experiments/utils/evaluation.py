@@ -115,7 +115,13 @@ class SafeEFSWrapper:
             return -1
 
 
-def prequential_nf_generic(model, X, y, desc="NF") -> Dict[str, Any]:
+def prequential_nf_generic(
+    model, 
+    X, 
+    y, 
+    desc="NF",
+    sigma_checkpoint=10,
+) -> Dict[str, Any]:
     """
     Prequential evaluation (predict-then-update) for NF-type models.
 
@@ -127,14 +133,31 @@ def prequential_nf_generic(model, X, y, desc="NF") -> Dict[str, Any]:
       - partial_fit(X, y)
       - optional: n_rls_resets (count of repaired numerical instabilities)
       - optional: rules list with (center, sigma, w), and scalar neutral element 'e'
+
+    Sigma history format:
+        {
+            rule_id: [(time_step, sigma), ...],
+            ...
+        }
+
+    Rule IDs persist even when other rules are removed.
     """
     n = len(y)
+    if n == 0:
+        raise ValueError("Cannot evaluate an empty stream.")
+
+    if sigma_checkpoint < 1:
+        raise ValueError("sigma_checkpoint must be >= 1.")
+
     y_pred = np.zeros(n, int)
     correct = np.zeros(n, float)
     acc = np.zeros(n, float)
     rules_time = []
 
     pred_fallbacks = 0
+
+    sigma_history = {}
+    next_rule_id = 0
 
     # Initialize rule stats holder (best-effort)
     # We refresh size dynamically because rules can be added/removed.
@@ -162,10 +185,10 @@ def prequential_nf_generic(model, X, y, desc="NF") -> Dict[str, Any]:
         correct[t] = 1.0 if y_hat == yt else 0.0
         acc[t] = correct[: t + 1].mean()
 
-        # ---- update model
+        # Update model
         model.partial_fit(x_t, np.array([yt]))
 
-        # ---- track rule count over time
+        # Track rule count over time
         if hasattr(model, "history_n_rules") and getattr(model, "history_n_rules"):
             rules_time.append(model.history_n_rules[-1])
         elif hasattr(model, "n_rules_"):
@@ -174,6 +197,31 @@ def prequential_nf_generic(model, X, y, desc="NF") -> Dict[str, Any]:
             rules_time.append(len(model.rules))
         else:
             rules_time.append(np.nan)
+
+        # Track individual rule sigmas (sigma_r)
+        if hasattr(model, "rules"):
+            # Assign persistent IDs to newly encountered rules.
+            # Do this EVERY iteration, not just at checkpoints.
+            for rule in model.rules:
+                if not hasattr(rule, "_sigma_trace_id"):
+                    rule._sigma_trace_id = next_rule_id
+                    next_rule_id += 1
+
+            # Record sigma values at selected checkpoints.
+            should_record = (
+                (t + 1) % sigma_checkpoint == 0
+                or t == n - 1
+            )
+
+            if should_record:
+                for rule in model.rules:
+                    if not hasattr(rule, "sigma"):
+                        continue
+
+                    rule_id = rule._sigma_trace_id
+                    sigma = float(rule.sigma)
+
+                    sigma_history.setdefault(rule_id, []).append((t + 1, sigma))
 
         # ---- collect UnimNeuron semantics per rule (best-effort)
         # Works for your ENF_Unim_* models because they have:
@@ -244,6 +292,7 @@ def prequential_nf_generic(model, X, y, desc="NF") -> Dict[str, Any]:
         n_rules_final=n_rules_final,
         pred_fallbacks=int(pred_fallbacks),
         P_instabilities=P_instabilities,
+        sigma_history=sigma_history,
     )
 
 
@@ -285,9 +334,7 @@ def prequential_efs(model, X, y, warmup=200, batch_evolve=20, desc="eFS"):
         # Convert eFS continuous regression output to a binary class.
         # Do not cast to int: e.g., int(2.3) == 2 is an invalid class label.
         if yhat_raw.size != 1 or not np.isfinite(yhat_raw[0]):
-            raise ValueError(
-                f"Invalid eFS prediction at t={t}: {yhat_raw!r} ({desc})"
-            )
+            raise ValueError(f"Invalid eFS prediction at t={t}: {yhat_raw!r} ({desc})")
         yh = int(float(yhat_raw[0]) >= 0.5)
 
         y_pred[t] = yh

@@ -62,6 +62,46 @@ def min_max_scale(X: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     return X_scaled, x_min, x_max
 
 
+def online_min_max_scale(X: np.ndarray) -> np.ndarray:
+    """
+    min-max scaling for data streams.
+
+    Each observation is transformed using only the min/max values observed before the current time step.
+
+    The scaler is updated after transforming each observation.
+    """
+    X = np.asarray(X, dtype=float)
+
+    if X.ndim != 2:
+        raise ValueError("Expected X with shape (n_samples, n_features)")
+
+    X_scaled = np.empty_like(X)
+    running_min = np.full(X.shape[1], np.inf)
+    running_max = np.full(X.shape[1], -np.inf)
+
+    for t, x_t in enumerate(X):
+        if t == 0:
+            # No previous observations are available
+            X_scaled[t] = 0.0
+        else:
+            # Use only statistics from observations 0, ..., t-1
+            span = running_max - running_min
+            denominator = np.where(span > 0.0, span, 1.0)
+
+            x_scaled = np.clip((x_t - running_min) / denominator, 0.0, 1.0)
+
+            # Features with zero previous range: map a new maximum to 1, otherwise to 0
+            zero_range = span == 0.0
+            x_scaled[zero_range] = (x_t[zero_range] > running_max[zero_range]).astype(float)
+            X_scaled[t] = x_scaled
+
+        # Update after transforming the current observation
+        running_min = np.minimum(running_min, x_t)
+        running_max = np.maximum(running_max, x_t)
+
+    return X_scaled
+
+
 def build_datasets_from_yaml_config(config: dict, dataset_names: list[str]) -> dict:
     def build_synth_dataset(dataset_config: dict):
         params = dataset_config.get("params", {}).copy()

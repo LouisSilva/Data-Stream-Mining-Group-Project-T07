@@ -208,3 +208,21 @@ __marimo__/
 
 
 results/
+
+# LaTeX report stuff
+paper/*
+
+!paper/Paper_Checklist.md
+!paper/README.md
+
+!paper/IEEE_Paper/main.tex
+!paper/IEEE_Paper/references.bib
+!paper/IEEE_Paper/README_OVERLEAF.md
+!paper/IEEE_Paper/figures/*
+
+!paper/M5_proposal/main.tex
+!paper/M5_proposal/references.bib
+
+!paper/Writing_Guide_Overleaf/main.tex
+!paper/Writing_Guide_Overleaf/references.bib
+!paper/Writing_Guide_Overleaf/README_OVERLEAF.md
