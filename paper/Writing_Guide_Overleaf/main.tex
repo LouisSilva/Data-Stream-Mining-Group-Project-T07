@@ -1,0 +1,814 @@
+\documentclass[11pt,a4paper]{article}
+
+% ============================================================
+% Encoding and typography
+% ============================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{xurl}
+
+% ============================================================
+% Page layout
+% ============================================================
+\usepackage{geometry}
+\geometry{left=2.25cm,right=2.25cm,top=2.15cm,bottom=2.25cm}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.58em}
+
+% ============================================================
+% Mathematics, tables, lists
+% ============================================================
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs,array,longtable,tabularx,multirow}
+\usepackage{enumitem}
+\setlist[itemize]{leftmargin=1.05cm,itemsep=0.23em,topsep=0.28em}
+\setlist[enumerate]{leftmargin=1.05cm,itemsep=0.23em,topsep=0.28em}
+
+% ============================================================
+% Figures and diagrams
+% ============================================================
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,fit}
+
+% ============================================================
+% Color and callout boxes
+% ============================================================
+\usepackage{xcolor}
+\definecolor{NovaNavy}{HTML}{0B2F4F}
+\definecolor{NovaBlue}{HTML}{176B87}
+\definecolor{NovaTeal}{HTML}{159A8C}
+\definecolor{NovaMint}{HTML}{EAF6F3}
+\definecolor{NovaPale}{HTML}{F4F8FA}
+\definecolor{NovaGold}{HTML}{C58A18}
+\definecolor{NovaRed}{HTML}{A33A3A}
+\definecolor{NovaGray}{HTML}{526575}
+
+\usepackage[most]{tcolorbox}
+\tcbset{
+  enhanced,
+  boxrule=0.6pt,
+  arc=2mm,
+  left=3mm,right=3mm,top=2.5mm,bottom=2.5mm,
+  before skip=0.75em,after skip=0.75em
+}
+\newtcolorbox{keybox}[1]{colback=NovaMint,colframe=NovaTeal,title={#1},fonttitle=\bfseries,coltitle=NovaNavy}
+\newtcolorbox{warningbox}[1]{colback=NovaGold!8,colframe=NovaGold,title={#1},fonttitle=\bfseries,coltitle=NovaNavy}
+\newtcolorbox{researchbox}[1]{colback=NovaPale,colframe=NovaBlue,title={#1},fonttitle=\bfseries,coltitle=NovaNavy}
+\newtcolorbox{checkbox}[1]{colback=white,colframe=NovaTeal,title={#1},fonttitle=\bfseries,coltitle=NovaNavy}
+\newtcolorbox{aibox}[1]{colback=NovaBlue!5,colframe=NovaBlue,title={#1},fonttitle=\bfseries,coltitle=NovaNavy}
+\newtcolorbox{claimbox}[1]{colback=NovaRed!4,colframe=NovaRed,title={#1},fonttitle=\bfseries,coltitle=NovaNavy}
+
+% ============================================================
+% Headings, links, bibliography
+% ============================================================
+\usepackage{titlesec}
+\titleformat{\section}{\Large\bfseries\color{NovaNavy}}{\thesection}{0.65em}{}
+\titleformat{\subsection}{\large\bfseries\color{NovaBlue}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{NovaTeal}}{\thesubsubsection}{0.55em}{}
+\titlespacing*{\section}{0pt}{1.55em}{0.55em}
+\titlespacing*{\subsection}{0pt}{1.0em}{0.35em}
+
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=NovaBlue,
+  citecolor=NovaBlue,
+  urlcolor=NovaBlue,
+  pdftitle={Research Paper Writing Guide - Data Stream Mining},
+  pdfauthor={Paulo Vitor de Campos Souza}
+}
+\usepackage{cite}
+
+% ============================================================
+% Headers / footers
+% ============================================================
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{NovaGray}Data Stream Mining}
+\fancyhead[R]{\small\color{NovaGray}Research Paper Writing Guide}
+\fancyfoot[C]{\small\color{NovaGray}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ============================================================
+% Helpers
+% ============================================================
+\newcommand{\unim}{\textbf{UnimNeuron}}
+\newcommand{\moodle}{\textbf{Moodle}}
+\newcommand{\ieee}{\textbf{IEEE conference paper}}
+\newcommand{\yes}{\makebox[0pt][l]{\(\square\)}\hspace{1.4em}}
+
+\begin{document}
+
+% ============================================================
+% Cover
+% ============================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[NovaNavy] (current page.north west) rectangle ([yshift=-10.15cm]current page.north east);
+  \fill[NovaTeal] ([yshift=-10.15cm]current page.north west) rectangle ([yshift=-10.47cm]current page.north east);
+\end{tikzpicture}
+
+\vspace*{0.95cm}
+{\color{white}\sffamily
+\textbf{NOVA Information Management School}\\[1.15cm]
+{\Large Data Stream Mining -- Research Project}\\[0.35cm]
+{\fontsize{28}{32}\selectfont\bfseries From Research Question\\to IEEE-Style Paper}\\[0.45cm]
+{\Large\bfseries Research Paper Writing Guide}\\[0.7cm]
+{\large How to write the project progressively, rigorously, and reproducibly}
+}
+
+\vfill
+
+\begin{researchbox}{The purpose of this guide}
+The paper is not a document to be written during the last week of the semester. It is the \textbf{scientific record of the project}. As your group reads, reproduces the baseline, formulates a question, implements experiments, and interprets evidence, the paper should grow with the research.
+\end{researchbox}
+
+\vspace{0.3cm}
+\begin{tabular}{@{}ll@{}}
+\textbf{Course:} & Data Stream Mining \\
+\textbf{Project:} & Extending an Interpretable Evolving Neuro-Fuzzy System \\
+\textbf{Submission style:} & IEEE conference paper \\
+\textbf{Team size:} & 4 or 5 students \\
+\textbf{Instructor:} & Paulo Vitor de Campos Souza \\
+\textbf{Academic year:} & 2026/2027 \\
+\end{tabular}
+
+\vspace{0.85cm}
+{\small\color{NovaGray}Official deadlines, checkpoints, and submission requirements are published in Moodle. This guide intentionally contains no fixed course dates or page limit.}
+\end{titlepage}
+
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+% ============================================================
+\section{Write the Paper While You Do the Research}
+% ============================================================
+
+The central project begins with a common published baseline, the \unim{} evolving neuro-fuzzy research line \cite{souza2026unimneuron}. Your group will use that shared baseline to ask a focused question about streams, evolving rules, concept drift, compactness, interpretability, robustness, adaptive aggregation, or another approved research direction.
+
+The paper should therefore follow the same logic as the research itself:
+
+\begin{center}
+\begin{tikzpicture}[
+  node distance=5mm and 3mm,
+  box/.style={draw=NovaBlue,fill=NovaPale,rounded corners=1.4mm,minimum height=9mm,minimum width=25mm,align=center,font=\small\bfseries},
+  arrow/.style={-{Latex[length=2mm]},thick,draw=NovaTeal}
+]
+\node[box] (rq) {Research\\Question};
+\node[box,right=of rq] (lit) {Literature};
+\node[box,right=of lit] (base) {Baseline};
+\node[box,right=of base] (method) {Method};
+\node[box,below=7mm of base] (exp) {Experiment};
+\node[box,left=of exp] (evidence) {Evidence};
+\node[box,left=of evidence] (discussion) {Discussion};
+\node[box,right=of exp] (paper) {Paper};
+\draw[arrow] (rq) -- (lit);
+\draw[arrow] (lit) -- (base);
+\draw[arrow] (base) -- (method);
+\draw[arrow] (method.south) |- (exp.east);
+\draw[arrow] (exp) -- (evidence);
+\draw[arrow] (evidence) -- (discussion);
+\draw[arrow] (discussion.west) -| ([xshift=-5mm]rq.west) |- (rq.west);
+\draw[arrow] (exp) -- (paper);
+\end{tikzpicture}
+\end{center}
+
+\begin{keybox}{A paper is an argument supported by evidence}
+A strong paper does not merely report that code was written. It tells the reader: \textbf{what question mattered, what was already known, what you investigated, how you tested it, what you observed, and what the evidence allows you to conclude.}
+\end{keybox}
+
+\subsection{The recommended paper structure}
+
+For this course, the default scientific narrative is:
+
+\begin{enumerate}
+  \item Abstract and Keywords
+  \item Introduction
+  \item Background and Related Work
+  \item Baseline and Proposed Approach
+  \item Experimental Setup
+  \item Results and Discussion
+  \item Conclusions and Future Work
+  \item References
+\end{enumerate}
+
+You may adapt subsections when your topic requires it. A pruning project, for example, may need a strong structural-complexity subsection; a drift project may need recovery-time analysis. The structure should serve the research question, not the other way around.
+
+\begin{warningbox}{Do not wait for the final experiment before writing}
+Writing early exposes missing definitions, unclear baselines, weak hypotheses, and experimental gaps while there is still time to fix them. A blank paper at the end of the semester is usually a symptom that the research process itself was not documented.
+\end{warningbox}
+
+% ============================================================
+\section{Before the Sections: Title, Research Question, and Scientific Story}
+% ============================================================
+
+\subsection{Start from a research question, not from a feature request}
+
+A feature request says: ``Add ADWIN to the model.'' A research question says: ``Can an error-based drift signal improve post-drift recovery without causing unnecessary structural changes during stable periods?''
+
+The second formulation is stronger because it identifies a phenomenon, an intervention, and outcomes that can be measured.
+
+\begin{researchbox}{Useful research-question pattern}
+\textbf{How does [mechanism / condition / intervention] affect [measurable outcome] under [streaming context], compared with [baseline]?}
+\end{researchbox}
+
+Examples:
+\begin{itemize}
+  \item How does support-based pruning affect rule-base compactness and prequential performance compared with the original baseline?
+  \item Can rule-wise adaptive aggregation improve local interpretability without destabilizing predictive performance?
+  \item How robust is the baseline to increasing label noise and changing class imbalance?
+  \item What structural signals appear before and after abrupt concept drift?
+\end{itemize}
+
+\subsection{Choose a title after the question is clear}
+
+A good title is specific enough to signal the phenomenon and the method, but it should not claim a result that has not yet been demonstrated. Prefer titles such as:
+
+\begin{center}
+\textit{Drift-Aware Rule Adaptation in an Evolving UnimNeuron Classifier}
+\end{center}
+
+rather than:
+
+\begin{center}
+\textit{A Revolutionary and Superior New Method for Data Streams}
+\end{center}
+
+\begin{checkbox}{Before moving on}
+\yes We can state one primary research question in one sentence.\\
+\yes We know which baseline will answer ``compared with what?''\\
+\yes We know which measurements could support or challenge our hypothesis.\\
+\yes Our title describes the study without promising an unverified outcome.
+\end{checkbox}
+
+% ============================================================
+\section{Abstract and Keywords}
+% ============================================================
+
+The abstract is a compact version of the complete paper. It is normally written \textbf{last}, even though it appears first.
+
+\subsection{A six-part abstract}
+
+A useful internal checklist is:
+
+\begin{center}
+\textbf{Context $\rightarrow$ Gap $\rightarrow$ Investigation $\rightarrow$ Experimental Setting $\rightarrow$ Main Result $\rightarrow$ Significance}
+\end{center}
+
+\begin{tabularx}{\textwidth}{>{\bfseries}p{0.20\textwidth} X}
+\toprule
+Element & What the reader should learn \\
+\midrule
+Context & What broad streaming problem or scientific setting motivates the study? \\
+Gap / question & What is not yet understood, tested, or adequately handled? \\
+Investigation & What did your group propose, modify, compare, or analyse? \\
+Experimental setting & Which kinds of streams, protocol, or baselines were used? \\
+Principal result & What is the most important quantitative or structural finding? \\
+Significance & Why does that finding matter for the model or the research question? \\
+\bottomrule
+\end{tabularx}
+
+\begin{warningbox}{Common abstract failures}
+Avoid an abstract that contains only motivation and method. Avoid ``excellent results'' without numbers or evidence. Avoid claiming superiority if statistical or experimental evidence does not support it. Avoid references unless they are genuinely essential.
+\end{warningbox}
+
+\subsection{Keywords}
+Choose specific searchable concepts rather than repeating generic words from the title. A typical project may use terms such as \textit{data streams}, \textit{evolving neuro-fuzzy systems}, \textit{concept drift}, \textit{interpretability}, \textit{rule pruning}, or \textit{online learning}, depending on the topic.
+
+\begin{checkbox}{Abstract check}
+\yes The problem, question, method, setting, principal result, and significance are all present.\\
+\yes The abstract contains no result that is absent from the paper.\\
+\yes The abstract can be understood without reading the Introduction first.\\
+\yes The keywords are specific and relevant to the research topic.
+\end{checkbox}
+
+% ============================================================
+\section{Introduction}
+% ============================================================
+
+The Introduction takes the reader from the broad problem to your specific contribution. It should not become a long literature catalogue or a detailed implementation manual.
+
+\subsection{Recommended paragraph-level logic}
+
+\begin{tabularx}{\textwidth}{>{\bfseries}p{0.12\textwidth} X}
+\toprule
+Paragraph & Function \\
+\midrule
+P1 & Establish the broader context and why the streaming problem matters. \\
+P2 & Narrow to the concrete limitation, phenomenon, or scientific difficulty. \\
+P3 & Identify the gap and explain why existing knowledge is insufficient for this question. \\
+P4 & State the research question and summarize the investigation or proposed extension. \\
+P5 & State the contributions. An optional final sentence may summarize paper organization. \\
+\bottomrule
+\end{tabularx}
+
+The opening context may use foundational stream-mining literature to explain constraints such as sequential arrival, bounded resources, and evolving environments \cite{babcock2002models,gama2012survey,domingos2000mining}. However, the Introduction should quickly move toward the specific research problem.
+
+\subsection{Writing contributions correctly}
+
+A contribution is not simply ``we implemented X.'' It should connect an action to a scientific purpose and evidence. Examples of contribution types include:
+
+\begin{itemize}
+  \item a new mechanism or architectural variant;
+  \item a new experimental characterization of the baseline;
+  \item evidence of a limitation or failure mode;
+  \item a new interpretability or structural analysis;
+  \item a systematic comparison under controlled stream conditions;
+  \item a reproducible evaluation on a relevant new real-world stream.
+\end{itemize}
+
+\begin{claimbox}{Do not write the conclusion inside the Introduction}
+Before the experiments are presented, write ``we investigate whether...'' or ``we evaluate...'', not ``we prove that our method is superior.'' The Introduction states the question and contribution; the Results provide the evidence.
+\end{claimbox}
+
+\begin{checkbox}{Introduction check}
+\yes The first page tells the reader why the problem matters.\\
+\yes The gap is explicit rather than implied.\\
+\yes The research question is visible and answerable experimentally.\\
+\yes The contribution list describes what was actually done.\\
+\yes No unverified result is presented as a fact.
+\end{checkbox}
+
+% ============================================================
+\section{Background and Related Work}
+% ============================================================
+
+This course paper does \textbf{not} require a dissertation-scale literature review. It requires enough literature to understand the method, position the research question, and justify the experimental choices.
+
+\begin{keybox}{Background is not the same as Related Work}
+\textbf{Background} explains concepts the reader needs in order to understand the paper.\\
+\textbf{Related Work} explains what prior researchers have already attempted around the same scientific question.
+\end{keybox}
+
+\subsection{Background: teach only what the paper needs}
+
+Depending on your topic, useful background may include:
+\begin{itemize}
+  \item data stream constraints and online/prequential learning;
+  \item evolving neuro-fuzzy systems;
+  \item fuzzy rules, membership functions, data clouds, or consequents;
+  \item the \unim{} aggregation idea and the AND/OR/COMP interpretation;
+  \item concept drift, pruning, imbalance, anomaly detection, or another topic-specific mechanism.
+\end{itemize}
+
+Do not write five pages explaining every topic in the course. If a concept is not needed to understand your question, method, or experiment, it probably does not belong in this short paper.
+
+\subsection{Related Work: organize by ideas, not by paper summaries}
+
+Weak related work often looks like:
+
+\begin{quote}
+Paper A did X. Paper B did Y. Paper C did Z.
+\end{quote}
+
+A stronger structure groups the literature around mechanisms or scientific choices:
+
+\begin{quote}
+Existing pruning approaches can be grouped by support/age criteria, utility-based criteria, and redundancy/similarity criteria. These strategies differ in what evidence they use before deleting knowledge and in how they protect recently created rules.
+\end{quote}
+
+Then the papers become evidence for that synthesis.
+
+\subsection{End with the unresolved question}
+
+The final paragraph should explain how the reviewed literature leads to your study. A useful transition is conceptually:
+
+\begin{quote}
+Prior work provides several mechanisms for X, but their behaviour inside the UnimNeuron evolving architecture under Y remains unclear. This motivates the research question investigated in this paper.
+\end{quote}
+
+The expanded Research Topics Catalogue is your starting reading map; from there, use backward and forward citation chaining to find deeper sources.
+
+\begin{checkbox}{Literature check}
+\yes Every cited paper has actually been read sufficiently to support the claim attached to it.\\
+\yes The section synthesizes mechanisms and findings instead of listing papers one by one.\\
+\yes The literature directly connects to our research question.\\
+\yes The final paragraph identifies what remains unresolved.\\
+\yes Bibliographic metadata and DOI/venue information have been manually verified.
+\end{checkbox}
+
+% ============================================================
+\section{Baseline and Proposed Approach}
+% ============================================================
+
+This is one of the most important sections in the project because every group begins from an existing published system. The reader must be able to distinguish the \textbf{published baseline} from the \textbf{student contribution}.
+
+\begin{center}
+\begin{tikzpicture}[
+  node distance=7mm,
+  box/.style={draw=NovaBlue,fill=NovaPale,rounded corners=1.5mm,minimum width=43mm,minimum height=11mm,align=center,font=\small\bfseries},
+  arrow/.style={-{Latex[length=2mm]},thick,draw=NovaTeal}
+]
+\node[box] (base) {Published Baseline\\What already exists};
+\node[box,right=of base] (gap) {Research Motivation\\What is uncertain or limited};
+\node[box,right=of gap] (prop) {Your Investigation\\What you change or test};
+\draw[arrow] (base) -- (gap);
+\draw[arrow] (gap) -- (prop);
+\end{tikzpicture}
+\end{center}
+
+\subsection{Baseline architecture}
+Describe only the baseline mechanisms relevant to your study. Cite the original publication \cite{souza2026unimneuron}. If your topic concerns rule pruning, describe how rules are currently created, retained, merged, or forgotten. If your topic concerns adaptive aggregation, explain the current aggregation mechanism. The section should prepare the reader to understand what your experiment changes.
+
+\subsection{Research motivation and limitation}
+State the specific design choice or unanswered question that motivates the project. Examples:
+\begin{itemize}
+  \item the baseline merges similar rules but does not include the pruning criterion we want to evaluate;
+  \item operator behaviour is interpretable but currently not adapted from a drift signal;
+  \item a mechanism may work well on the published streams but has not been stress-tested under controlled imbalance or noise;
+  \item rule growth may be accurate but structurally expensive under a long stream.
+\end{itemize}
+
+\subsection{Proposed extension or investigation}
+Describe the change precisely enough that another researcher could reproduce it. Define:
+\begin{itemize}
+  \item what state is stored;
+  \item when the mechanism is triggered;
+  \item what parameters are introduced;
+  \item what part of the baseline is unchanged;
+  \item any equations, pseudocode, or decision rules needed to reproduce the method.
+\end{itemize}
+
+\begin{researchbox}{A modification is not automatically a contribution}
+The contribution comes from the combination of \textbf{motivation + implementation + controlled comparison + evidence + interpretation}. A simple modification can produce a strong paper if the experiment teaches us something reliable about the model.
+\end{researchbox}
+
+\begin{checkbox}{Method check}
+\yes A reader can identify which behaviour comes from the published model.\\
+\yes A reader can identify exactly what our group changed or investigated.\\
+\yes New parameters and triggers are defined.\\
+\yes Equations or pseudocode are included only when they improve reproducibility.\\
+\yes We have not hidden important methodological choices inside the Results section.
+\end{checkbox}
+
+% ============================================================
+\section{Experimental Setup}
+% ============================================================
+
+The Experimental Setup should make the comparison reproducible and fair. In stream mining, the order of observations and the evaluation protocol are part of the method, not minor implementation details.
+
+\subsection{Datasets and streams}
+For each stream, report what the observations represent, source/provenance, number of observations, number of features/classes when applicable, ordering, and any preprocessing. If historical data are replayed, state that explicitly.
+
+\subsection{Evaluation protocol}
+When appropriate, use prequential test-then-train evaluation: predict the current observation before updating the model with its label. Explain warm-up periods, delayed labels, windowed metrics, drift annotations, or other protocol choices when relevant.
+
+\begin{keybox}{Protocol equality}
+Baseline and proposed variants must see the same observations in the same order and be evaluated under the same protocol. Changing both the model and the evaluation conditions makes the comparison difficult to interpret.
+\end{keybox}
+
+\subsection{Baselines and controlled comparisons}
+At minimum, compare against the original baseline that your group modifies or analyses. Add external baselines only when they are scientifically necessary and feasible to evaluate fairly.
+
+\subsection{Metrics}
+Select metrics that match the research question. Predictive performance may include prequential accuracy, balanced accuracy, macro-F1, Cohen's kappa, or G-mean. Structural evaluation may include rule count, active features, rule age, operator distribution, or merge/prune events. Drift studies may examine immediate loss, recovery time, recovery slope, or false adaptation events. Efficiency studies may report memory or time per sample.
+
+\subsection{Seeds, repetitions, and statistics}
+If randomness affects the result, use explicit seeds and repeated runs. Report why a statistical procedure is appropriate rather than applying a significance test automatically. When comparing multiple methods over multiple datasets, consider non-parametric procedures and effect sizes when justified by the design.
+
+\subsection{Implementation details}
+Record software versions, repository commit/version, relevant hardware for runtime experiments, and all important hyperparameters.
+
+\begin{table}[H]
+\centering
+\caption{Reproducibility table template}
+\begin{tabularx}{0.92\textwidth}{>{\bfseries}p{0.29\textwidth} X}
+\toprule
+Item & What to report \\
+\midrule
+Data & source, period/version, sample count, features, classes, temporal order \\
+Protocol & prequential procedure, warm-up, metric update, drift markers if used \\
+Models & baseline names, implementation/version, proposed variant \\
+Parameters & all non-default settings and how values were selected \\
+Randomness & seeds, number of runs, order randomization if any \\
+Environment & Python/packages, hardware if runtime is analysed \\
+Outputs & scripts/configurations that reproduce tables and figures \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{checkbox}{Experimental setup check}
+\yes Data provenance and temporal order are explicit.\\
+\yes The evaluation sequence is unambiguous.\\
+\yes Baseline and proposed method are compared under identical conditions.\\
+\yes Metrics answer the research question rather than merely being convenient.\\
+\yes Seeds/repetitions are reported when randomness matters.\\
+\yes Hyperparameters and software versions can be reconstructed.
+\end{checkbox}
+
+% ============================================================
+\section{Results and Discussion}
+% ============================================================
+
+\begin{keybox}{The central distinction}
+\textbf{Results show what happened. Discussion explains why it may have happened.}
+\end{keybox}
+
+The Results section should make the evidence easy to inspect. The Discussion should connect that evidence back to the research question, literature, mechanisms, trade-offs, and limitations.
+
+\subsection{Build every table and figure around a question}
+Before including a visual, complete this sentence:
+
+\begin{quote}
+This figure/table is necessary because it helps answer \underline{\hspace{5.6cm}}.
+\end{quote}
+
+If you cannot complete the sentence, the visual may not belong in the paper.
+
+\subsection{Predictive performance is only one dimension}
+A project may find no accuracy improvement and still produce an important result. Examples include:
+\begin{itemize}
+  \item similar performance with substantially fewer rules;
+  \item faster recovery after drift but higher structural volatility;
+  \item improved explanation stability with a small computational cost;
+  \item evidence that a proposed mechanism provides no reliable benefit;
+  \item a failure mode that appears only under a specific stream condition.
+\end{itemize}
+
+\subsection{Report negative findings scientifically}
+Do not hide an experiment because the proposed idea did not win. If the comparison is valid, a negative result can answer the research question. Explain the conditions under which the mechanism failed, and distinguish a failed hypothesis from a failed implementation.
+
+\subsection{Avoid causal overclaiming}
+An observed association is not automatically a causal explanation. If a rule count decreased after introducing pruning, you can report that the mechanism was associated with a smaller rule base in the tested conditions. Stronger causal language requires an experimental design that isolates that causal mechanism.
+
+\begin{researchbox}{A useful discussion pattern}
+\textbf{Observation.} What happened?\\
+\textbf{Mechanistic interpretation.} What aspect of the model could plausibly explain it?\\
+\textbf{Connection to literature.} Is the behaviour consistent with prior work?\\
+\textbf{Trade-off.} What improved, worsened, or remained unchanged?\\
+\textbf{Limit.} Under which conditions should the reader avoid generalizing the result?
+\end{researchbox}
+
+\subsection{Claim-evidence discipline}
+
+\begin{tabularx}{\textwidth}{>{\bfseries}p{0.31\textwidth} X}
+\toprule
+Claim type & Evidence that could support it \\
+\midrule
+``more accurate'' & matched protocol, appropriate metric, repeated evidence/statistics when needed \\
+``more compact'' & rule count/length/active features over time, not only one final snapshot \\
+``more stable'' & repeated-run variability, structural/operator stability, or temporal variance \\
+``better after drift'' & local performance around drift, recovery measures, not only global average \\
+``faster'' & comparable hardware/software, repeated timing protocol, per-sample or end-to-end cost \\
+``more interpretable'' & explicit operational criterion and evidence, not a subjective label alone \\
+\bottomrule
+\end{tabularx}
+
+\begin{checkbox}{Results and discussion check}
+\yes Every main figure/table is cited and interpreted in the text.\\
+\yes Results are tied to RQs/hypotheses.\\
+\yes Negative or unexpected results are reported when scientifically relevant.\\
+\yes Discussion separates observation from interpretation.\\
+\yes Claims are no stronger than the evidence allows.\\
+\yes Limitations are explicit.
+\end{checkbox}
+
+% ============================================================
+\section{Conclusions and Future Work}
+% ============================================================
+
+The Conclusion should answer the question asked at the beginning of the paper. It is not a second abstract and it should not introduce new experiments.
+
+A useful order is:
+
+\begin{center}
+\textbf{Answer to RQ $\rightarrow$ Key Evidence $\rightarrow$ Main Trade-off / Limitation $\rightarrow$ Realistic Future Work}
+\end{center}
+
+\subsection{What belongs here}
+\begin{itemize}
+  \item the direct answer to the primary research question;
+  \item the two or three most important pieces of evidence;
+  \item the main limitation or boundary of generalization;
+  \item one or two future directions that logically follow from the results.
+\end{itemize}
+
+\subsection{What does not belong here}
+\begin{itemize}
+  \item a new dataset not described earlier;
+  \item a new metric or experiment;
+  \item a literature review that should have appeared earlier;
+  \item a claim stronger than the Results section supports.
+\end{itemize}
+
+\begin{checkbox}{Conclusion check}
+\yes The first sentences answer the research question.\\
+\yes The conclusion refers only to evidence already presented.\\
+\yes Limitations are acknowledged rather than hidden.\\
+\yes Future work is specific and motivated by the findings.
+\end{checkbox}
+
+% ============================================================
+\section{Figures, Tables, Equations, and Captions}
+% ============================================================
+
+The official IEEE conference template prescribes the paper layout and gives specific guidance for scientific elements such as figures, tables, equations, headings, and references \cite{ieeeauthorcenter2026,ieeeoverleaftemplate}. The course template keeps those IEEE specifications unchanged.
+
+\subsection{Figures}
+A scientific figure should be readable without zooming excessively. Label axes and units. Use consistent terminology across text and plots. Show uncertainty or repeated-run variability when relevant. For streaming projects, plots over observation index/time can be especially informative for drift, rule evolution, online metrics, and structural changes.
+
+\subsection{Tables}
+Use tables when readers need exact values or compact comparisons. Do not create a table with dozens of metrics simply because they were available. Highlight the metrics connected to the RQ and explain the important patterns in the text.
+
+\subsection{Captions}
+A useful caption tells the reader what is being shown and the important experimental context. Avoid captions like ``Results'' or ``Accuracy graph.''
+
+\subsection{Equations}
+Define every symbol. Use equations when they communicate the method more precisely than prose. Do not include mathematical notation merely to make the paper look more technical.
+
+\begin{warningbox}{Never use an unreadable screenshot of a notebook or terminal as a scientific figure}
+Export plots and tables directly from the experiment. Code can be referenced through the repository; the paper should contain scientific evidence, not screenshots of the development environment.
+\end{warningbox}
+
+% ============================================================
+\section{References and Literature Search}
+% ============================================================
+
+The expanded Research Topics Catalogue gives each group a curated starting point. From there, build the literature using citation chaining and keyword refinement.
+
+\subsection{A practical search loop}
+\begin{enumerate}
+  \item Start from the topic-specific papers in Subkit 2.
+  \item Extract terminology, mechanism names, and key authors.
+  \item Search for newer papers that cite a useful work.
+  \item Inspect the references of the most relevant papers for foundational methods.
+  \item Keep only works that support the scientific story of your project.
+\end{enumerate}
+
+\subsection{Verify every reference}
+For each cited work, verify title, authors, venue, year, pages when available, and DOI/URL. Never accept a generated BibTeX entry without checking it against the publisher, DOI record, or another authoritative bibliographic source.
+
+\begin{warningbox}{A citation is not evidence if the paper does not support your sentence}
+Do not attach references to claims simply because the paper is in the same research area. Read the relevant section and ensure that the cited work actually supports the statement you make.
+\end{warningbox}
+
+% ============================================================
+\section{Scientific Writing: Claims, Precision, and Tone}
+% ============================================================
+
+A scientific paper should be precise, testable, and appropriately cautious.
+
+\subsection{Prefer operational statements}
+Instead of ``the model is much more interpretable,'' write what changed and how interpretability was assessed. Instead of ``the algorithm is fast,'' report processing time per sample under a defined environment.
+
+\subsection{Separate fact, result, and interpretation}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{0.18\textwidth} X}
+\toprule
+Type & Example \\
+\midrule
+Method fact & ``The proposed variant deletes rules when the utility statistic remains below the threshold for $k$ updates.'' \\
+Observed result & ``The median number of active rules decreased from 18 to 11 on the tested streams.'' \\
+Interpretation & ``This suggests that the utility criterion removes structurally inactive rules in these conditions.'' \\
+Limitation & ``The same behaviour was not evaluated under delayed labels or recurrent drift.'' \\
+\bottomrule
+\end{tabularx}
+
+\subsection{Do not exaggerate novelty}
+Words such as ``first'', ``novel'', ``state of the art'', ``superior'', or ``significant'' have technical implications. Use them only when the literature search and evidence justify them.
+
+% ============================================================
+\section{AI-Assisted Development and Writing}
+% ============================================================
+
+AI tools may be used to support brainstorming, code development, debugging, explanation, editing, or drafting. They do not transfer responsibility away from the authors.
+
+\begin{aibox}{Course principle}
+\textbf{AI-assisted development is permitted; AI-assisted understanding is not a substitute for understanding.}
+\end{aibox}
+
+Every group remains responsible for:
+\begin{itemize}
+  \item verifying references, equations, factual claims, and code;
+  \item ensuring that experimental results come from real executions;
+  \item documenting methodological decisions;
+  \item understanding all submitted code and text;
+  \item correcting misleading or fabricated AI output;
+  \item complying with any additional disclosure rules stated in Moodle or required by the target venue.
+\end{itemize}
+
+\begin{warningbox}{Never use an LLM as a source of bibliographic truth}
+Generated references, DOIs, quotations, dataset descriptions, or results can be wrong or invented. Verify every item independently before it enters the paper.
+\end{warningbox}
+
+At the oral presentation, any group member may be asked to explain any major code path, equation, figure, table, or methodological choice in the submitted project.
+
+% ============================================================
+\section{Team Writing and Reproducibility}
+% ============================================================
+
+A group paper should read as one scientific argument, not as five independently written mini-essays. Divide responsibilities, but perform a final integration pass for terminology, notation, tense, figure style, and claims.
+
+\subsection{Recommended responsibility model}
+
+\begin{tabularx}{\textwidth}{>{\bfseries}p{0.27\textwidth} X}
+\toprule
+Responsibility & Example activities \\
+\midrule
+Literature lead & maintains reading notes, verifies references, maps related methods \\
+Baseline lead & reproduces baseline, documents repository/version, checks comparison fairness \\
+Method lead & implements and documents proposed mechanism or investigation \\
+Experiment lead & manages datasets, seeds, runs, logs, and result generation \\
+Paper integration lead & harmonizes writing, figures, terminology, and final reproducibility checks \\
+\bottomrule
+\end{tabularx}
+
+Roles do not imply exclusive ownership. Every member must understand the final work.
+
+\subsection{Keep a research log}
+Record failed runs, parameter changes, unexpected observations, and decisions. A good Discussion section often begins with a well-maintained experiment log rather than memory.
+
+% ============================================================
+\section{Progressive Writing Workflow Across the Semester}
+% ============================================================
+
+The paper should mature in parallel with the project. The milestones below are intentionally date-free; official deadlines are published in \moodle{}.
+
+\begin{longtable}{>{\bfseries}p{0.21\textwidth} p{0.72\textwidth}}
+\toprule
+Project maturity & What should exist in the paper/project \\
+\midrule
+\endhead
+Team formed & shared Overleaf project, reading notes, repository cloned, roles discussed \\
+Topic exploration & candidate title, problem statement, initial topic-specific references \\
+RQ chosen & explicit research question, expected outcomes, baseline comparison, initial Introduction skeleton \\
+Baseline reproduced & Background draft, baseline subsection, reproducibility record, first baseline plots/tables \\
+Method defined & Proposed Approach draft, algorithm/pseudocode if useful, finalized experimental plan \\
+Experiments running & Experimental Setup complete, result scripts automated, figures/tables updated from code \\
+Evidence stable & Results written as observations, Discussion linked to mechanisms and literature, limitations listed \\
+Final phase & Conclusions, Abstract, title refinement, citation verification, IEEE formatting, checklist, oral rehearsal \\
+\bottomrule
+\end{longtable}
+
+\begin{keybox}{A useful weekly habit}
+At the end of each project work session, update at least one of these: \textbf{paper text, experiment log, figure/table, bibliography, or reproducibility script}. Research accumulates when evidence and writing remain synchronized.
+\end{keybox}
+
+% ============================================================
+\section{Final Editing Pass}
+% ============================================================
+
+Before submission, read the paper three different ways.
+
+\subsection{Pass 1: scientific logic}
+Read only the title, abstract, first/last paragraph of the Introduction, RQ, figure/table captions, and Conclusion. Do they tell the same scientific story?
+
+\subsection{Pass 2: evidence}
+For every important claim, ask: ``Where is the evidence?'' Check whether the cited table, figure, experiment, or reference actually supports it.
+
+\subsection{Pass 3: presentation}
+Check spelling, notation, figure readability, cross-references, bibliography, acronym definitions, units, and IEEE formatting. Remove visible template placeholder text.
+
+\begin{warningbox}{The template is not the paper}
+IEEE formatting can make an unfinished manuscript look professional. Formatting quality does not compensate for a weak research question, unfair comparison, missing evidence, or unverifiable experiment.
+\end{warningbox}
+
+% ============================================================
+\section{Research Continuation Opportunity}
+% ============================================================
+
+Projects that demonstrate sufficient novelty, methodological rigor, reproducibility, and scientific relevance may be invited to continue beyond the course toward preparation of a research manuscript. This is an opportunity, not a guaranteed outcome.
+
+Any continuation requires additional validation and follows normal scientific standards for contribution, authorship, revision, and venue requirements. A strong course project is therefore designed so that the transition from coursework to research is possible without changing the basic scientific workflow.
+
+\begin{keybox}{What makes a project promising for continuation?}
+A clear question, a reproducible baseline, a defensible methodological contribution, evidence across appropriate conditions, meaningful analysis of trade-offs, and a result that teaches us something not already obvious from the published baseline.
+\end{keybox}
+
+% ============================================================
+\section{One-Page Section Checklist}
+% ============================================================
+
+\begin{tabularx}{\textwidth}{>{\bfseries}p{0.25\textwidth} X}
+\toprule
+Paper section & Minimum scientific question it must answer \\
+\midrule
+Abstract & What did we study, how, what happened, and why does it matter? \\
+Introduction & Why is this problem important, what is missing, and what did we contribute? \\
+Background / Related Work & What must the reader know, what has already been tried, and what remains unresolved? \\
+Baseline / Proposed Approach & What already existed and exactly what did we change, add, or investigate? \\
+Experimental Setup & How can another researcher reproduce a fair evaluation? \\
+Results & What happened under the defined protocol? \\
+Discussion & Why might it have happened, what are the trade-offs, and what are the limits? \\
+Conclusion & What is the answer to the RQ and what should happen next? \\
+\bottomrule
+\end{tabularx}
+
+\begin{researchbox}{Final principle}
+The objective is not to make the paper sound impressive. The objective is to make the research \textbf{understandable, testable, reproducible, and worth discussing}. Clear evidence is more persuasive than ambitious language.
+\end{researchbox}
+
+% ============================================================
+\addcontentsline{toc}{section}{References}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

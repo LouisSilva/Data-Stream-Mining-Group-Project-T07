@@ -1,0 +1,151 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=0.85in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{bm}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{cite}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45em}
+\setlist{nosep}
+
+\begin{document}
+
+% ============================================================
+% TITLE, TOPIC CODE, AND GROUP MEMBERS
+% ============================================================
+
+\begin{center}
+    {\Large\bfseries Local Rule Dispersion for UnimNeuron:\\ Rule-Specific Radius Updates}\\[0.4em]
+M5 — Research Proposal\\
+
+    \textbf{Topic:} T07 — Adaptive Rule Radius or Dispersion\\
+    \textbf{Members:} Louis Silva (20260613), Khadija Belhamra (20230007), Pedro Gomes (20231714)\\
+\end{center}
+
+% ============================================================
+\section{Research Question and Motivation}
+% ============================================================
+
+\textbf{Research question:}
+Can each rule learn a more appropriate local radius instead of relying primarily on the global streaming dispersion estimate?
+
+\textbf{Motivation:}
+UnimNeuron \cite{souza2026unimneuron} is an evolving neuro-fuzzy classifier in which each rule has a centre $\mathbf{c}_r$ and a dispersion parameter $\sigma_r$ controlling the spread of its Gaussian membership functions. Although rules have individual dispersion parameters, the baseline updates them using a global estimate of stream dispersion, $\sigma_g$. This may be unsuitable when different regions of the feature space exhibit different levels of variability. The issue is not new: in eTS \cite{angelov2004ets}, all rules share one fixed radius, its value noticeably changes both the error and the number of rules, and the authors point to automatic radius adaptation as a natural next step.
+
+% ============================================================
+\section{Hypothesis and Proposed Approach}
+% ============================================================
+
+\textbf{Hypothesis:} Rule-specific dispersion estimates may better represent local data variability, potentially improving predictive performance.
+
+\textbf{Proposed modification:} We propose an implementation where each rule will estimate its own dispersion from observations associated with that rule.
+
+\subsection{What the baseline does}
+
+\textbf{Note:} objects labelled with the subscript $g$ mean they are ``global'' (computed for all observations), and objects labelled with the subscript $r$ mean they are only computed for observations in that rule.
+
+Let $\mathbf{x}_t \in \mathbb{R}^d$ be the feature vector of the observation at time $t$, where $d \in \mathbb{N}$ is the number of features. The baseline records the running mean of all observations up to time $t$, $\bm{\mu}^{(t)}_g \in \mathbb{R}^d$ (\texttt{global\_mean}), and the running mean squared Euclidean norm, $Q^{(t)}_g \in \mathbb{R}_{\ge 0}$ (\texttt{global\_X2}):
+\par\noindent
+
+\begin{minipage}{0.5\textwidth}
+\begin{equation}
+\bm{\mu}^{(t)}_g \coloneqq
+\begin{cases}
+\mathbf{x}_t, & t=1, \\[2pt]
+\dfrac{(t-1)\bm{\mu}_g^{(t-1)} + \mathbf{x}_t}{t}, & t>1,
+\end{cases}
+\end{equation}
+\end{minipage}%
+\begin{minipage}{0.5\textwidth}
+\begin{equation}
+Q^{(t)}_g \coloneqq
+\begin{cases}
+\lVert\mathbf{x}_t\rVert_2^2, & t=1,\\[2pt]
+\dfrac{(t-1) Q_g^{(t-1)} + \lVert\mathbf{x}_t\rVert_2^2}{t}, & t>1.
+\end{cases}
+\end{equation}
+\end{minipage}
+
+It then calculates the global dispersion $\sigma^{(t)}_g \in \mathbb{R}_{\ge 0}$ (\texttt{SIGMAg}; numerator floored at $10^{-12}$ in the code), which measures the overall spread of observations in the stream, and each rule then updates its radius $\sigma^{(t)}_r$ towards it:
+
+\par\noindent
+\begin{minipage}{0.5\textwidth}
+\begin{equation}
+\sigma^{(t)}_g \coloneqq \sqrt{\frac{Q^{(t)}_g - \lVert \bm{\mu}^{(t)}_g \rVert^2}{2}}, \quad t>1,
+\end{equation}
+\end{minipage}%
+\begin{minipage}{0.5\textwidth}
+\begin{equation}
+\sigma^{(t)}_r = 0.8\,\sigma^{(t-1)}_r + 0.2\,\sigma^{(t)}_g.
+\end{equation}
+\end{minipage}
+
+Therefore, every rule's radius updates towards the same global dispersion $\sigma^{(t)}_g$, regardless of its local distribution.\\
+\textbf{Sidenote:} for the first rule created at $t=1$, $\sigma^{(1)}_1 = 1$ (\texttt{self.\_create\_rule(x, y, sigma=1.0)} in the code).
+
+\subsection{What the proposed method (local dispersion) would do}
+
+Instead of estimating dispersion over the entire stream, we estimate it independently for each rule. Let $n^{(t)}_r \in \mathbb{N}_0$ be the number of observations incorporated into rule $r$, labelled as \texttt{r.support} in the code. Next, we define the running mean squared Euclidean norm of the observations incorporated into rule $r$, and the local dispersion of rule $r$ using its centre $\mathbf{c}_r$ (which in the code is the running mean of the rule's observations):
+
+\par\noindent
+\begin{minipage}{0.58\textwidth}
+\begin{equation}
+Q^{(t)}_r \coloneqq
+\begin{cases}
+\lVert\mathbf{x}_t\rVert_2^2, & n^{(t)}_r=1,\\[2pt]
+\dfrac{n^{(t-1)}_r Q^{(t-1)}_r + \lVert\mathbf{x}_t\rVert_2^2}{n^{(t)}_r}, & n^{(t)}_r > 1,
+\end{cases}
+\end{equation}
+\end{minipage}%
+\begin{minipage}{0.42\textwidth}
+\begin{equation}
+\delta^{(t)}_r \coloneqq \sqrt{\frac{Q^{(t)}_r - \lVert \mathbf{c}^{(t)}_r \rVert^2}{2}}.
+\end{equation}
+\end{minipage}
+
+Then, when we update the dispersion parameter for rule $r$, we use $\delta^{(t)}_r$ instead of $\sigma^{(t)}_g$:
+
+\begin{equation}
+\sigma^{(t)}_r \;=\; 0.8\sigma^{(t-1)}_r \:+\: 0.2\delta^{(t)}_r.
+\end{equation}
+
+
+As a result, the rule's radius moves towards its own local dispersion $\delta^{(t)}_r$ instead of the global $\sigma^{(t)}_g$.
+
+\textbf{Safeguards:} a new rule has $\delta_r = 0$, so we keep the global update until $n_r \ge n_{\min}$ (e.g.\ 5); on merges, $Q_r$ is support-weighted like centres and radii.
+
+\textbf{Fixed:} rule creation (incl.\ its use of $\sigma_g$), merging, membership function, aggregation, consequents, hyperparameters, the $0.8/0.2$ coefficients, stream order, seeds and the prequential protocol.
+
+
+% ============================================================
+\section{Minimum Viable Experiment}
+% ============================================================
+
+Our minimum viable experiment will compare the original UnimNeuron implementation, which uses the global-based dispersion update, with the proposed local-dispersion implementation.
+
+\textbf{Intended Datasets:} We plan to use some of the data streams already supported by the UnimNeuron baseline repository, including \texttt{Sine}, \texttt{Bananas}, \texttt{Elec2}, and a configured \texttt{Agrawal} concept-drift stream.
+
+\textbf{Predictive metrics:} final and mean prequential accuracy and macro-F1, reported as mean $\pm$ standard deviation over repeated runs.
+
+\textbf{Structural and resource metrics:} number of rules over time, mean and variance of the rule dispersion parameters $\sigma_r$, processing time, and the repository's stability indicators (prediction fallbacks and numerical instabilities).
+
+\textbf{Statistical comparison:} Wilcoxon signed-rank test between the two variants; Friedman with Nemenyi post-hoc if a fixed-radius variant is added.
+
+% ============================================================
+% References
+% ============================================================
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+% - Original UnimNeuron paper (2026)
+% - Angelov and Filev, eTS (2004)
+% - Pratama et al., PANFIS (2014)
+
+\end{document}
