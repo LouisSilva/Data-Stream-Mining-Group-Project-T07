@@ -12,9 +12,9 @@ from experiments.utils.metrics import resolve_metrics_from_yaml_config
 
 class ExperimentRunner(ABC):
     def __init__(
-            self,
-            experiment_name: str,
-            config_path: Path | str,
+        self,
+        experiment_name: str,
+        config_path: Path | str,
     ) -> None:
         self.config = load_yaml_config(config_path)
         self.experiment_name = experiment_name

@@ -94,10 +94,8 @@ datasets:
       params: {seed: 1, classification_function: 0}
     drift_stream:
       generator: Agrawal
-      # Change classification_function: 1 for a genuine concept change.
-      # The default below keeps the original scripts' class function.
-      params: {seed: 2, classification_function: 0}
-    drift_markers: {points: [2500], width: 1000}
+      params: {seed: 2, classification_function: 1}
+    drift_markers: {points: [10000], width: 1000}
     lengths: {prelim: 3000, complete: 20000}
     
   RandomRBFDrift_synth:
@@ -118,7 +116,7 @@ datasets:
 experiments:
   sota_comparison:
     models: [ENF_Unim_Safe, ENF_Unim_Safe_Local]
-    #datasets: [Elec2_real]
+    #datasets: [Sine_synth]
     datasets: [Sine_synth, Bananas_real, Elec2_real, ConceptDrift_Agrawal]
     metrics: [Accuracy, Macro-F1]
     experiment_mode: complete # Default is "complete" for final paper results.

@@ -1,15 +1,14 @@
 from __future__ import annotations
-
 from typing import Dict
 from pathlib import Path
 
+import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.figure import Figure
 from matplotlib.colors import Normalize, ListedColormap
-from matplotlib.ticker import MaxNLocator
-import numpy as np
+from matplotlib.ticker import MaxNLocator, FuncFormatter
 
 from experiments.utils.metrics import Metric
 
@@ -98,7 +97,7 @@ def plot_all_models_metric(
     )
     
     fig.tight_layout()
-    save_figure(fig, Path(outdir) / f"{dataset_name}_{metric.suffix}_all_models.png")
+    save_figure(fig, Path(outdir) / f"{dataset_name}_{metric.suffix}_all_models.pdf")
 
 
 def plot_all_models_rules(
@@ -143,7 +142,7 @@ def plot_all_models_rules(
     )
 
     fig.tight_layout()
-    save_figure(fig, Path(outdir) / f"{dataset_name}_rules_all_models.png")
+    save_figure(fig, Path(outdir) / f"{dataset_name}_rules_all_models.pdf")
 
 
 def plot_all_models_sigma_heatmap(
@@ -266,7 +265,7 @@ def plot_all_models_sigma_heatmap(
         min(4.0, n_rows / 20.0),
     )
 
-    fig_height = 0.9 + n_models * panel_height
+    fig_height = 0.6 + n_models * panel_height
     fig = plt.figure(
         figsize=(7.0, fig_height),
         facecolor="white",
@@ -278,11 +277,11 @@ def plot_all_models_sigma_heatmap(
         nrows=n_models,
         ncols=2,
         width_ratios=[1, 0.025],
-        left=0.10,
-        right=0.91,
-        bottom=0.12,
-        top=0.87,
-        hspace=0.25,
+        left=0.085,
+        right=0.92,
+        bottom=0.1,
+        top=0.92,
+        hspace=0.24,
         wspace=0.05,
     )
 
@@ -302,8 +301,8 @@ def plot_all_models_sigma_heatmap(
     # ---------------------------------------------------------
 
     display_names = {
-        "ENF_Unim_Safe": "Global dispersion (baseline)",
-        "ENF_Unim_Safe_Local": "Local dispersion",
+        "ENF_Unim_Safe": "Global Dispersion - Baseline",
+        "ENF_Unim_Safe_Local": "Local Dispersion - Proposed",
     }
 
     mesh = None
@@ -311,7 +310,7 @@ def plot_all_models_sigma_heatmap(
         axes,
         available.items(),
     ):
-        # Missing values remain NaN.
+        # Missing values remain NaN
         sigma_matrix = np.full(
             (n_rows, n_cols),
             np.nan,
@@ -335,10 +334,10 @@ def plot_all_models_sigma_heatmap(
             rasterized=True,
         )
 
-        # Black means no rule exists.
+        # Black means no rule exists
         ax.set_facecolor("black")
 
-        # Actual rule-ID coordinates, including gaps.
+        # Actual rule-ID coordinates, including gaps
         ax.set_ylim(-0.5, max_rule_id + 0.5)
         ax.set_xlim(0, times[-1])
 
@@ -349,18 +348,14 @@ def plot_all_models_sigma_heatmap(
             )
         )
 
-        ax.set_ylabel(
-            "Rule ID",
-            fontsize=9,
-        )
+        ax.set_ylabel("Rule ID", fontsize=9)
 
         ax.set_title(
-            display_names.get(
-                model_name,
-                model_name.replace("_", " "),
-            ),
-            fontsize=10,
-            pad=6,
+            display_names.get(model_name, model_name.replace("_", " ")),
+            #fontweight="semibold",
+            loc="left",
+            pad=8,
+            x=0.5
         )
 
         ax.tick_params(
@@ -370,51 +365,44 @@ def plot_all_models_sigma_heatmap(
             length=3,
         )
 
-        # Thin, unobtrusive frame.
+        # Thin, unobtrusive frame
         for spine in ax.spines.values():
             spine.set_linewidth(0.7)
             spine.set_color("0.3")
 
-        # No gridlines over the heatmap.
+        # No gridlines over the heatmap
         ax.grid(False)
 
-        # Keep existing drift annotations.
-        _draw_drift_markers(
-            ax,
-            dataset_name,
-            drift_markers,
-        )
+        # Draw drift annotations
+        _draw_drift_markers(ax, dataset_name, drift_markers)
 
-    # Only show x-axis labels on bottom subplot.
+    # Only show x-axis labels on bottom subplot
     for ax in axes[:-1]:
         ax.tick_params(labelbottom=False)
 
-    axes[-1].set_xlabel(
-        "Time step",
-        fontsize=9,
+    # Reduce the number of x-axis ticks
+    axes[-1].xaxis.set_major_locator(MaxNLocator(nbins=5, integer=True))
+
+    # Format thousands as "k", e.g. 10000 -> 10k
+    axes[-1].xaxis.set_major_formatter(
+        FuncFormatter(
+            lambda x, pos: f"{x / 1000:g}k" if x else "0"
+        )
     )
+
+    axes[-1].set_xlabel("Time step",fontsize=9,)
 
     # ---------------------------------------------------------
     # 6. Shared colour bar
     # ---------------------------------------------------------
 
-    cbar = fig.colorbar(
-        mesh,
-        cax=cax,
-        extend="max" if has_clipped_values else "neither",
-    )
+    cbar = fig.colorbar(mesh, cax=cax, extend="max" if has_clipped_values else "neither")
+    cbar.set_label(r"Rule dispersion $\sigma_r$", fontsize=9, labelpad=8)
+    cbar.ax.tick_params(labelsize=8, length=3,)
 
-    cbar.set_label(
-        r"Rule dispersion $\sigma_r$",
-        fontsize=9,
-        labelpad=8,
-    )
-
-    cbar.ax.tick_params(
-        labelsize=8,
-        length=3,
-    )
-
+    # Reduce the number of colour-bar labels
+    cbar.ax.yaxis.set_major_locator(MaxNLocator(nbins=5))
+    cbar.update_ticks()
     cbar.outline.set_linewidth(0.7)
 
     # ---------------------------------------------------------
@@ -424,12 +412,12 @@ def plot_all_models_sigma_heatmap(
     fig.suptitle(
         f"{dataset_name.replace('_', ' ')}"
         " — Rule dispersion evolution",
-        fontsize=12,
         y=0.97,
+        ha="center"
     )
 
 
-    save_figure(fig, Path(outdir) / f"{dataset_name}_sigma_heatmap.png")
+    save_figure(fig, Path(outdir) / f"{dataset_name}_sigma_heatmap.pdf")
 
 
 def plot_ablation_metric(
@@ -467,4 +455,4 @@ def plot_ablation_metric(
     )
 
     fig.subplots_adjust(bottom=0.32)
-    save_figure(fig, Path(outdir) / f"{dataset_name}_{metric.suffix}_ablation.png")
+    save_figure(fig, Path(outdir) / f"{dataset_name}_{metric.suffix}_ablation.pdf")

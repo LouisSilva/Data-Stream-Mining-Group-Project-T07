@@ -20,6 +20,7 @@
 \usepackage{tikz}
 \usepackage{multirow}
 \usepackage{threeparttable}
+\usepackage{hyperref}
 
 \def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
     T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
@@ -201,11 +202,12 @@ data streams, online learning, evolving neuro-fuzzy systems, UnimNeuron, DELETE 
 % COURSE-GUIDE: (C) exactly what your group changed, added, measured, or tested.
 
 \subsection{Baseline Architecture}
+\label{sec:baseline_math_formulation}
 % COURSE-GUIDE: Describe only baseline components relevant to the RQ.
 % COURSE-GUIDE: Cite the original paper/repository as appropriate.
 \textbf{DELETE BEFORE SUBMISSION:} Describe the baseline mechanism that your work builds on. Include equations, pseudocode, or a diagram only when they materially improve understanding or reproducibility.
 
-Let $\mathbf{x}_t \in \mathbb{R}^d$ be the feature vector of the observation at time $t$, where $d \in \mathbb{N}$ is the number of features. The baseline records the running mean of all observations up to time $t$, $\bm{\mu}^{(t)}_g \in \mathbb{R}^d$ (\texttt{global\_mean}), and the running mean of squared Euclidean norms, $Q^{(t)}_g \in \mathbb{R}_{\ge 0}$ (\texttt{global\_X2}):
+Let $\mathbf{x}_t \in \mathbb{R}^d$ be the feature vector of the observation at time $t$, where $d \in \mathbb{N}$ is the number of features. The baseline records the running mean of all observations up to time $t$, $\bm{\mu}^{(t)}_g \in \mathbb{R}^d$ (\texttt{global\_\allowbreak mean}), and the running mean of squared Euclidean norms, $Q^{(t)}_g \in \mathbb{R}_{\ge 0}$ (\texttt{global\_\allowbreak X2}):
 \par\noindent
 
 \begin{align}
@@ -228,10 +230,11 @@ It then calculates the global dispersion $\sigma^{(t)}_g \in \mathbb{R}_{\ge 0}$
 \begin{align}
 \sigma^{(t)}_g &\coloneqq \sqrt{\frac{Q^{(t)}_g - \lVert \bm{\mu}^{(t)}_g \rVert^2}{2}}, \quad t>1, \\[6pt]
 %
+\label{eq:baseline_sigma_r}
 \sigma^{(t)}_r &\coloneqq 0.8\,\sigma^{(t-1)}_r + 0.2\,\sigma^{(t)}_g.
 \end{align}
 
-Therefore, each updated rule's radius moves towards the same global dispersion $\sigma^{(t)}_g$, regardless of its local distribution. For the first rule created at $t=1$, $\sigma^{(1)}_1 = 1$ (\texttt{self.\_create\_rule(x, y, sigma=1.0)} in the code).
+Therefore, each updated rule's radius moves towards the same global dispersion $\sigma^{(t)}_g$, regardless of its local distribution. For the first rule created at $t=1$, we have $\sigma^{(1)}_1 = 1$ (\texttt{self.\allowbreak \_\allowbreak create\_\allowbreak rule(x,\allowbreak\ y,\allowbreak\ sigma=1.0)} in the code).
 
 \subsection{Research Motivation and Limitation}
 % COURSE-GUIDE: State the specific baseline choice or unanswered phenomenon motivating the investigation.
@@ -240,6 +243,7 @@ Therefore, each updated rule's radius moves towards the same global dispersion $
 Instead of estimating dispersion over the entire stream, we estimate it independently for each rule.
 
 \subsection{Proposed Extension}
+\label{sec:proposed_math_formulation}
 % COURSE-GUIDE: Define what state is stored, when adaptation is triggered, new parameters, and what remains unchanged.
 % COURSE-GUIDE: If this is an analysis-only project, explain the new experimental characterization instead of inventing an architectural modification.
 \textbf{DELETE BEFORE SUBMISSION:} Present your extension or investigation precisely enough that another researcher could reproduce it.
@@ -259,6 +263,7 @@ Q^{(t)}_r &\coloneqq
 Then, when an observation is incorporated into rule $r$ and $n_r^{(t)} \ge n_{\min}$, we use $\delta^{(t)}_r$ instead of $\sigma^{(t)}_g$:
 
 \begin{equation}
+\label{eq:proposed_sigma_r}
 \sigma^{(t)}_r \;=\; 0.8\sigma^{(t-1)}_r \:+\: 0.2\delta^{(t)}_r.
 \end{equation}
 
@@ -280,8 +285,10 @@ We plan to use four data streams supported by the original UnimNeuron repository
     \item \textbf{Sine:}
     \item \textbf{Bananas:}
     \item \textbf{Elec2:}
-    \item \textbf{Agrawal Concept Drift:}
+    \item \textbf{Agrawal Concept Drift:} uses drift marker at sample 10,000.
 \end{itemize}
+
+\autoref{tab:selected_data_streams} shows for each data stream, the number of samples, features, and classes.
 
 % COURSE-GUIDE: Optional dataset summary table. Replace with real values or delete.
 \begin{table}[htbp]
@@ -297,7 +304,7 @@ Elec2 & 10,000 & 8 & 2 \\
 Agrawal (concept drift) & 20,000 & 9 & 2 \\
 \bottomrule
 \end{tabular}
-\label{tab:dummy_datasets}
+\label{tab:selected_data_streams}
 \end{table}
 
 \subsection{Evaluation Protocol}
@@ -307,25 +314,30 @@ Agrawal (concept drift) & 20,000 & 9 & 2 \\
 
 We will use prequential (test-then-train) evaluation, following the methodology of the original UnimNeuron implementation. For each observation $\mathbf{x}_t$, the model first predicts its class label $\hat{y}_t$ without using the true label $y_t$. The prediction is then evaluated, after which the model is updated using $(\mathbf{x}_t, y_t)$.
 
+The original implementation normalizes the data using the minimum and maximum values of the entire stream, including future observations. To prevent this temporal leakage, we changed the normalization procedure to use only the minimum and maximum values observed up to the previous time step. These values are updated after each observation is normalized, with the resulting values clipped to $[0,1]$. Both models use the same normalized data.
+
 \subsection{Baselines}
 % COURSE-GUIDE: At minimum include the original baseline that you modify/analyse.
 % COURSE-GUIDE: All compared methods must see the same observations in the same order under the same metric definitions.
 \textbf{DELETE BEFORE SUBMISSION:} Identify the comparison methods and explain why each baseline is scientifically relevant.
 
-We use the original UnimNeuron Safe implementation as our baseline, which updates each rule's dispersion parameter using the global stream dispersion estimate. We compare it against out proposed local-dispersion variant, as described earlier.
+We use the original UnimNeuron Safe implementation as our baseline, which updates each rule's dispersion parameter using the global stream dispersion estimate, as described in \autoref{sec:baseline_math_formulation}. We compare it against out proposed local-dispersion variant, as described in \autoref{sec:proposed_math_formulation}.
 
 \subsection{Metrics}
 % COURSE-GUIDE: Select metrics that answer the RQ: predictive, structural, drift, interpretability, runtime/memory, etc.
 \textbf{DELETE BEFORE SUBMISSION:} Define the metrics and, when not standard, give the formula or exact implementation.
 
-The predictive metrics we will measure are the final and mean prequential accuracy and macro-F1, reported as mean $\pm$ standard deviation over repeated runs. For structural and resource metrics, we will record the number of rules over time, mean and variance of the rule dispersion parameters $\sigma_r$, processing time, and the repository's stability indicators, including prediction fallbacks and numerical instabilities. We will also compare the Wilcoxon signed-rank test between the two variants.
+The predictive metrics we will measure are the final and rolling mean prequential accuracy and macro-F1, reported as mean $\pm$ standard deviation over time. For structural and resource metrics, we will record the number of rules over time, the evolution of rule dispersion parameters $\sigma_r$ over time, processing time, and the repository's stability indicators, including prediction fallbacks and numerical instabilities.
 
 \subsection{Implementation and Reproducibility Details}
 % COURSE-GUIDE: Report repository/version, packages, important hyperparameters, seeds/repetitions, and hardware when relevant.
 % COURSE-GUIDE: Do not hide parameter choices in source code only.
 \textbf{DELETE BEFORE SUBMISSION:} Record the settings needed to reproduce your experiments.
 
-% COURSE-GUIDE: Optional hyperparameter table. Replace or delete.
+The experiment is ran with the \texttt{experiments.\allowbreak exp\_\allowbreak sota\_\allowbreak comparison.\allowbreak py} script on the GitHub repository. The script loads the settings defined in \texttt{experiments.\allowbreak experiment\_\allowbreak config.\allowbreak yaml}, such as the selected data streams shown in \autoref{tab:selected_data_streams}, model hyperparameters shown in \autoref{tab:hyperparameters}, selected metrics, results out-directory, and plotting settings. See the \texttt{README.md} in the GitHub repository for more details on how to run it locally.
+
+The experiments were conducted using Python \texttt{3.12.3} on \texttt{Windows 10}, with an \texttt{AMD Ryzen 7 7800X3D 8-\allowbreak Core} processor and \texttt{63.4} GB of RAM. The main dependencies were NumPy \texttt{2.2.6}, Matplotlib \texttt{3.11.2}, River \texttt{0.26.1}, and SciPy \texttt{1.18.1}. The complete dependency list is available in \texttt{requirements.\allowbreak txt} in the GitHub repository.
+
 \begin{table}[htbp]
 \caption{Hyperparameter Table}
 \centering
@@ -358,8 +370,7 @@ All baseline hyperparameters are kept fixed across the compared methods. The min
 \subsection{Predictive Performance}
 \textbf{DELETE BEFORE SUBMISSION:} Report the predictive evidence that directly addresses the research question. Do not describe every number in a table; emphasize relevant patterns and uncertainty.
 
- %\autoref{tab:predictive\_performance} 
- shows for each metric and data stream, the final metric score and its mean $\pm$ standard deviation, followed by its processing time.
+ \autoref{tab:predictive_performance} shows for each model, data stream, and metric, the final metric score and its rolling mean $\pm$ standard deviation.
 
 \begin{table*}[t]
 \centering
@@ -376,37 +387,37 @@ All baseline hyperparameters are kept fixed across the compared methods. The min
     & Final & Mean $\pm$ std \\
 \midrule
 Sine
-    & \splitcell{0.718}{0.766}
-    & \splitcellflat[{1.8}]{$0.716 \pm 0.016$}{$0.775 \pm 0.014$}
-    & \splitcell{0.689}{0.743}
-    & \splitcellflat[{1.8}]{$0.691 \pm 0.024$}{$0.756 \pm 0.022$}
-    & \splitcell{201.8}{195.6}
-    & \splitcell{0}{0}
-    & \splitcell{0}{0} \\
+	& \splitcell{0.691}{0.815}
+	& \splitcellflat[{1.8}]{$0.694 \pm 0.022$}{$0.816 \pm 0.036$}
+	& \splitcell{0.646}{0.805}
+	& \splitcellflat[{1.8}]{$0.657 \pm 0.039$}{$0.804 \pm 0.055$}
+	& \splitcell{179.7}{172.9}
+	& \splitcell{0}{0}
+	& \splitcell{0}{0} \\
 Bananas
-    & \splitcell{0.548}{0.602}
-    & \splitcellflat[{1.8}]{$0.548 \pm 0.021$}{$0.576 \pm 0.027$}
-    & \splitcell{0.462}{0.585}
-    & \splitcellflat[{1.8}]{$0.469 \pm 0.021$}{$0.521 \pm 0.050$}
-    & \splitcell{8.0}{7.8}
-    & \splitcell{0}{0}
-    & \splitcell{0}{0} \\
+	& \splitcell{0.542}{0.627}
+	& \splitcellflat[{1.8}]{$0.534 \pm 0.029$}{$0.589 \pm 0.039$}
+	& \splitcell{0.462}{0.586}
+	& \splitcellflat[{1.8}]{$0.458 \pm 0.021$}{$0.510 \pm 0.060$}
+	& \splitcell{5.8}{5.6}
+	& \splitcell{0}{0}
+	& \splitcell{0}{0} \\
 Elec2
-    & \splitcell{0.593}{0.573}
-    & \splitcellflat[{1.8}]{$0.608 \pm 0.018$}{$0.603 \pm 0.022$}
-    & \splitcell{0.560}{0.412}
-    & \splitcellflat[{1.8}]{$0.551 \pm 0.018$}{$0.481 \pm 0.047$}
-    & \splitcell{18.3}{18.4}
-    & \splitcell{0}{0}
-    & \splitcell{0}{0} \\
+	& \splitcell{0.598}{0.591}
+	& \splitcellflat[{1.8}]{$0.613 \pm 0.018$}{$0.614 \pm 0.020$}
+	& \splitcell{0.572}{0.575}
+	& \splitcellflat[{1.8}]{$0.560 \pm 0.018$}{$0.546 \pm 0.023$}
+	& \splitcell{26.6}{26.8}
+	& \splitcell{0}{0}
+	& \splitcell{0}{0} \\
 Agrawal
-    & \splitcell{0.672}{0.672}
-    & \splitcellflat[{1.8}]{$0.674 \pm 0.014$}{$0.674 \pm 0.014$}
-    & \splitcell{0.403}{0.403}
-    & \splitcellflat[{1.8}]{$0.407 \pm 0.008$}{$0.407 \pm 0.008$}
-    & \splitcell{94.6}{97.5}
-    & \splitcell{0}{0}
-    & \splitcell{0}{0} \\
+	& \splitcell{0.614}{0.614}
+	& \splitcellflat[{1.8}]{$0.618 \pm 0.019$}{$0.618 \pm 0.019$}
+	& \splitcell{0.522}{0.522}
+	& \splitcellflat[{1.8}]{$0.544 \pm 0.066$}{$0.544 \pm 0.066$}
+	& \splitcell{94.6}{96.8}
+	& \splitcell{0}{0}
+	& \splitcell{0}{0} \\
 \bottomrule
 \end{tabular}
 \begin{tablenotes}[flushleft]
@@ -420,22 +431,30 @@ Agrawal
 % COURSE-GUIDE: Examples: rule count, active features, pruning/merge events, operator distribution, stability, memory/time.
 \textbf{DELETE BEFORE SUBMISSION:} Report structural evidence if it helps answer the RQ. A performance-neutral result may still be important if the model becomes smaller, more stable, faster, or more interpretable.
 
+\autoref{tab:predictive_performance} also shows for each model and data stream its total processing time, followed by the total number of fallbacks and instabilities that were triggered.
+
 \subsection{Topic-Specific Analysis}
 % COURSE-GUIDE: Adapt this to drift recovery, anomaly signals, interpretability, imbalance, operator behaviour, etc.
 \textbf{DELETE BEFORE SUBMISSION:} Add the analysis that is unique to your topic and cannot be captured by generic predictive metrics alone.
 
+\autoref{fig:sine_rule_sigma_heatmap} shows the evolution of each rule's dispersion parameter $\sigma_r$ over time in the configured Sine data stream, for the baseline and proposed models. For the baseline model, it can be seen clearly that the rule radii tend to converge towards similar values. This makes sense because, as shown in \autoref{eq:baseline_sigma_r}, each updated rule's radius moves towards the same global dispersion $\sigma_g$.
+
+For the proposed model, it can be seen that the rule radii vary across rules. This is because, as shown in \autoref{eq:proposed_sigma_r}, the rule's radius moves towards its own local dispersion. One interesting pattern is that many rule radii start at relatively high values and subsequently decrease. This happens because newly created rules (except the first) are initialized with $\sigma_g$, and subsequent radius updates use the global estimate while $n_r < n_{\min}$, then switching to the local estimate once $n_r \ge n_{\min}$. A few rules, however, still maintain a high $\sigma_r$ value. This may be because their support remains below $n_{\min}$, so the local-dispersion update is not applied.
+
 % COURSE-GUIDE: Example figure syntax using a placeholder box; replace it with an actual exported figure.
-\begin{figure}[htbp]
+\begin{figure*}[t]
 \centering
-\fbox{\parbox[c][2.6cm][c]{0.88\columnwidth}{\centering\textbf{DELETE BEFORE SUBMISSION}\\Example figure placeholder.\\Replace with a scientific figure generated from your experiment.}}
-\caption{DELETE BEFORE SUBMISSION: Example caption stating what is shown and under which experimental context.}
-\label{fig:dummy_placeholder}
-\end{figure}
+\includegraphics[width=0.9\textwidth]{./figures/Sine_synth_sigma_heatmap.pdf}
+\caption{Evolution of rule dispersion parameters $\sigma_r$ over the Sine data stream for the baseline and proposed models. Each row represents a rule, with colour indicating its dispersion. Black regions indicate the absence of a rule.}
+\label{fig:sine_rule_sigma_heatmap}
+\end{figure*}
 
 \subsection{Statistical Analysis}
 % COURSE-GUIDE: Include a statistical procedure only when justified by the experimental design.
 % COURSE-GUIDE: Report effect sizes/uncertainty where appropriate; do not equate p-value with practical importance.
 \textbf{DELETE BEFORE SUBMISSION:} Describe and report statistical comparisons if your experiment requires them; otherwise explain why descriptive evidence is sufficient.
+
+Given the limited number of evaluated data streams (four), we focus on descriptive comparisons rather than formal statistical hypothesis testing. In particular, we compare the differences in accuracy and macro-F1 between the baseline and proposed models across the selected streams. A Wilcoxon signed-rank test was considered, but its statistical power would be limited by the small number of paired observations. Therefore, the observed differences are interpreted in terms of their magnitude and consistency across datasets, without making claims of statistical significance.
 
 \subsection{Discussion}
 % COURSE-GUIDE: Suggested pattern: observation -> mechanism -> literature connection -> trade-off -> limitation.
