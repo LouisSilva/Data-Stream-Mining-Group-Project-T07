@@ -115,7 +115,7 @@
 % ============================================================
 % COURSE-GUIDE: Replace the title with a concise description of your research question.
 % COURSE-GUIDE: Avoid claiming "superior", "best", or "novel" in the title unless the evidence/literature truly supports it.
-\title{DELETE BEFORE SUBMISSION: Your Project Paper Title}
+\title{Global or Local Dispersion? Rule-Specific Radius Updates in an Evolving UnimNeuron Classifier}
 
 % COURSE-GUIDE: For groups of 4 students, delete Student 5. Add emails/ORCIDs only if required.
 % COURSE-GUIDE: If a target conference later gives different author-block instructions, follow that venue.
@@ -138,7 +138,7 @@
 % COURSE-GUIDE: (4) experimental setting, (5) principal result, (6) significance.
 % COURSE-GUIDE: Avoid vague phrases such as "excellent results"; report the central evidence.
 \begin{abstract}
-\textbf{DELETE BEFORE SUBMISSION:} Replace this paragraph with a self-contained abstract summarizing the problem, research question, method or investigation, experimental setting, principal finding, and significance.
+Evolving neuro-fuzzy classifiers learn from data streams by creating and adapting fuzzy rules whose Gaussian memberships are controlled by a dispersion (radius) parameter. In the evolving UnimNeuron classifier, every rule stores its own radius, but all radii are pulled towards a single global estimate of the stream's dispersion, so rules covering compact and spread-out regions end up with practically the same width. We ask whether rule-specific radii, estimated from the observations each rule absorbs, change predictive quality and model structure compared with this global update. We implement a minimal extension that replaces the global target with a recursively computed local dispersion once a rule has collected $n_{\min}=5$ observations, keeping every other component fixed. Both variants are evaluated prequentially on two synthetic streams (Sine, concept-drifting Agrawal), an artificial benchmark dataset (Bananas), and a real stream (Elec2) with leakage-free online normalisation. Local dispersion raised final prequential accuracy from 0.691 to 0.815 on Sine and from 0.542 to 0.627 on Bananas, with similar gains in macro-F1, left Elec2 practically unchanged and Agrawal identical, at no additional runtime cost. These results indicate that rule radii mainly affect how sharply existing rules respond rather than how many rules are created, and that their benefit is clearest on low-dimensional streams with non-linear class boundaries.
 \end{abstract}
 
 % ============================================================
@@ -146,7 +146,7 @@
 % ============================================================
 % COURSE-GUIDE: Choose specific searchable terms that represent your study.
 \begin{IEEEkeywords}
-data streams, online learning, evolving neuro-fuzzy systems, UnimNeuron, DELETE BEFORE SUBMISSION
+data streams, online learning, evolving neuro-fuzzy systems, UnimNeuron, rule dispersion, prequential evaluation
 \end{IEEEkeywords}
 
 % ============================================================
@@ -161,7 +161,21 @@ data streams, online learning, evolving neuro-fuzzy systems, UnimNeuron, DELETE 
 % COURSE-GUIDE: Do not turn the Introduction into the full literature review.
 % COURSE-GUIDE: Do not claim experimental superiority before showing evidence.
 
-\textbf{DELETE BEFORE SUBMISSION:} Data streams require learning systems that process observations sequentially under resource constraints and potentially changing distributions \cite{babcock2002models,gama2012survey}. Replace this placeholder with the real motivation for your topic, narrow it to the concrete research gap, state the research question, and summarize your contributions.
+Data streams require learning systems that process observations sequentially, in a single pass, under memory and time constraints and with potentially changing distributions \cite{babcock2002models,gama2012survey}. Evolving fuzzy and neuro-fuzzy systems address this setting by growing and adapting a base of interpretable IF--THEN rules as data arrive \cite{skrjanc2019survey}. UnimNeuron \cite{souza2026unimneuron} belongs to this family: each rule combines per-feature Gaussian memberships through a neuron that automatically behaves as a conjunction (AND), a disjunction (OR), or a compensatory average (COMP).
+
+The width of each Gaussian membership is set by a rule-level dispersion parameter, or radius, $\sigma_r$. The radius decides how far from its centre a rule still responds, and therefore how local the model's predictions are. In the evolving UnimNeuron classifier studied here, every rule stores its own $\sigma_r$, but every update moves it towards the same quantity: a running estimate of the dispersion of the \emph{whole} stream. Consequently, rules that cover a compact region and rules that cover a spread-out region are driven towards the same width.
+
+In eTS \cite{angelov2004ets}, all rules share a single radius whose value influences both the error and the number of rules, and later work made the radius of each cluster adaptive so that it learns the scatter of its own data \cite{angelov2006exts,pratama2014panfis}. Whether this idea carries over to UnimNeuron, where the radius interacts with feature relevance weights and with automatic connective selection, has not been tested.
+
+We therefore ask: \emph{Can a rule-specific (local) dispersion estimate improve predictive performance, or change the evolving structure, of the UnimNeuron classifier, compared with the original global dispersion update, under prequential evaluation on synthetic, artificial and real streams?} Our hypothesis is that local radii better reflect the variability of the region each rule covers and that this improves accuracy, particularly where class boundaries are non-linear.
+
+The contributions of this paper are:
+\begin{itemize}
+    \item a minimal, reproducible extension of the evolving UnimNeuron classifier in which each rule recursively estimates its own dispersion and uses it as the radius update target once it has enough support;
+    \item a controlled prequential comparison against the unchanged baseline on four streams, using an online min--max normalisation that removes the future-information leakage of the original experimental script;
+    \item a structural analysis of the rule radii over time, together with an explanation, based on the model's update logic, of why the rule base size is unaffected by the radius.
+\end{itemize}
+Section~\ref{sec:background} introduces the background and related work, Section~\ref{sec:method} describes the baseline and our extension, Section~\ref{sec:setup} the experimental setup, Section~\ref{sec:results} the results and discussion, and Section~\ref{sec:conclusion} concludes.
 
 % COURSE-GUIDE: A contribution list can be useful. Example structure (leave as comments, do not copy mechanically):
 % COURSE-GUIDE: - We investigate [specific unanswered question].
@@ -171,6 +185,7 @@ data streams, online learning, evolving neuro-fuzzy systems, UnimNeuron, DELETE 
 
 % ============================================================
 \section{Background and Related Work}
+\label{sec:background}
 % ============================================================
 % COURSE-GUIDE: Background = concepts the reader needs to understand your paper.
 % COURSE-GUIDE: Related Work = what prior research has attempted around your RQ.
@@ -180,21 +195,33 @@ data streams, online learning, evolving neuro-fuzzy systems, UnimNeuron, DELETE 
 \subsection{Data Stream Mining and Online Learning}
 % COURSE-GUIDE: Keep/adapt/delete this subsection depending on your topic.
 % COURSE-GUIDE: Define only stream concepts that are actually needed (e.g., one-pass learning, prequential evaluation, drift).
-\textbf{DELETE BEFORE SUBMISSION:} Replace this text with the minimum stream-learning background required to understand your experiments. Foundational stream-mining references include \cite{domingos2000mining,gama2012survey}.
+A data stream is a potentially unbounded sequence of observations $(\mathbf{x}_1, y_1), (\mathbf{x}_2, y_2), \dots$ that must be processed in arrival order, ideally in a single pass and with bounded memory \cite{domingos2000mining,gama2012survey}. Models are therefore updated incrementally, keeping compact summary statistics rather than the raw history. Because the data-generating distribution may change over time (concept drift), the model must also be able to adapt.
+
+The standard way to evaluate such learners is prequential (test-then-train) evaluation \cite{gama2013evaluating}: each new observation is first used to test the current model and only afterwards to update it, so every prediction is made on unseen data and the whole stream contributes to both evaluation and learning. A consequence is that any preprocessing step must also respect temporal order; statistics computed over the complete stream leak future information into earlier predictions.
 
 \subsection{Evolving Neuro-Fuzzy Systems and UnimNeuron}
 % COURSE-GUIDE: Explain only the parts of the baseline architecture needed by your topic.
 % COURSE-GUIDE: The reader should understand what a rule/cloud is, how the baseline evolves, and the relevant UnimNeuron mechanism.
-\textbf{DELETE BEFORE SUBMISSION:} Summarize the relevant evolving neuro-fuzzy and UnimNeuron concepts, citing the published baseline \cite{souza2026unimneuron}. Do not present your group's changes as if they belonged to the original paper.
+Evolving fuzzy systems represent the input space with a set of rules (or clouds/clusters), each described by a prototype (centre) and a zone of influence (radius) \cite{skrjanc2019survey}. As data arrive, new rules are created in uncovered regions, and existing rules adapt their centres, radii, and consequents; some methods also merge or prune redundant rules. The antecedent of each rule measures how strongly an observation belongs to the rule, typically through per-feature membership functions combined by a t-norm.
+
+UnimNeuron \cite{souza2026unimneuron} replaces the fixed combination of memberships with a neuron whose behaviour depends on a neutral element $e$: if all inputs lie below $e$ the neuron acts as an AND, if all lie above $e$ it acts as an OR, and otherwise it compensates between them. This lets every rule choose, per observation, an interpretable logical connective. The published codebase provides an evolving classifier built around this neuron, which we use as our baseline and describe in Section~\ref{sec:baseline_math_formulation}.
 
 \subsection{Topic-Specific Related Work}
 % COURSE-GUIDE: Use the Expanded Research Topics Catalogue as the STARTING reading map.
 % COURSE-GUIDE: Organize papers by mechanisms/ideas rather than "Paper A..., Paper B..., Paper C...".
 % COURSE-GUIDE: Conclude with the unresolved question your project addresses.
-\textbf{DELETE BEFORE SUBMISSION:} Synthesize the literature directly connected to your topic (for example pruning, drift detection, adaptive aggregation, anomalies, imbalance, or interpretability), then state the remaining gap.
+\subsubsection*{Shared radii}
+The eTS model \cite{angelov2004ets} identifies Takagi--Sugeno fuzzy models online by recursively estimating the potential of each sample and creating rules at highly potential points. All rules share one fixed radius, chosen in advance, and this value noticeably changes both the error and the number of rules, which is why the authors point to automatic radius adaptation as a natural next step.
+
+\subsubsection*{Rule-specific radii}
+The extended model exTS \cite{angelov2006exts} introduced an adaptive, recursively updated radius for every cluster, so that the zone of influence of each rule learns the scatter of the data it covers. PANFIS \cite{pratama2014panfis} goes further and gives each rule an ellipsoidal antecedent whose centre and widths are adapted from the data the rule represents, allowing rules of different shapes and sizes. Across these models, the shared idea is that a rule's width should reflect the variability of its own region rather than that of the whole input space.
+
+\subsubsection*{Remaining gap}
+The evolving UnimNeuron classifier already keeps a radius per rule, but updates it towards a single global dispersion estimate, so in practice all radii converge to similar values. Unlike eTS and exTS, the radius in UnimNeuron does not decide rule creation; it shapes per-feature memberships that are first mixed with feature relevance weights and then combined by an adaptive AND/OR/COMP connective. It is therefore not obvious that the local-radius idea transfers, nor which part of the model it would affect. This paper tests it in a controlled setting, changing only the radius update target.
 
 % ============================================================
 \section{Baseline and Proposed Approach}
+\label{sec:method}
 % ============================================================
 % COURSE-GUIDE: The reader must be able to distinguish:
 % COURSE-GUIDE: (A) what the published baseline already does,
@@ -205,8 +232,32 @@ data streams, online learning, evolving neuro-fuzzy systems, UnimNeuron, DELETE 
 \label{sec:baseline_math_formulation}
 % COURSE-GUIDE: Describe only baseline components relevant to the RQ.
 % COURSE-GUIDE: Cite the original paper/repository as appropriate.
-\textbf{DELETE BEFORE SUBMISSION:} Describe the baseline mechanism that your work builds on. Include equations, pseudocode, or a diagram only when they materially improve understanding or reproducibility.
+Our baseline is the \texttt{ENF\_\allowbreak UnimNeuron\_\allowbreak Safe} classifier from the UnimNeuron repository \cite{souza2026unimneuron}. Everything in this subsection describes the unchanged baseline.
 
+\subsubsection*{Rules and antecedents}
+A rule $r$ stores a centre $\mathbf{c}_r \in \mathbb{R}^d$ (the running mean of the observations assigned to it), a scalar radius $\sigma_r$, a support $n_r$ (number of assigned observations), feature relevance weights $\mathbf{w}_r \in (0,1]^d$, and a class histogram $\mathbf{h}^{\mathrm{cls}}_r \in \mathbb{R}^C$. For an input $\mathbf{x}$, each feature $j$ produces a Gaussian membership that is mixed with the neutral element $e=0.5$ according to its relevance, and the rule activation is given by the UnimNeuron aggregation:
+\begin{align}
+a_{r,j} &= \exp\!\left(-\frac{(x_j - c_{r,j})^2}{2\sigma_r^2}\right), \quad
+h_{r,j} = w_{r,j}\,a_{r,j} + (1 - w_{r,j})\,e, \label{eq:membership}\\[4pt]
+\mu_r(\mathbf{x}) &=
+\begin{cases}
+\min_j h_{r,j}, & \text{all } h_{r,j} \le e \ \text{(AND)},\\
+\max_j h_{r,j}, & \text{all } h_{r,j} \ge e \ \text{(OR)},\\
+\frac{1}{d}\sum_j h_{r,j}, & \text{otherwise (COMP)}.
+\end{cases} \label{eq:unim}
+\end{align}
+The weights $\mathbf{w}$ come from a between/within-class variance ratio computed on a sliding window of the last 200 observations and refreshed every 50 observations; a new rule copies the current weights.
+
+\subsubsection*{Prediction}
+The predicted class is $\hat{y} = \arg\max_k \sum_r \tilde{\mu}_r(\mathbf{x})\, p_{r,k}$, where $\tilde{\mu}_r$ are the activations normalised to sum to one and $p_{r,k}$ are the class proportions of the histogram of rule $r$.
+
+\subsubsection*{Structure update}
+For each labelled observation, the model compares the Chebyshev distance of $\mathbf{x}_t$ and of all rule centres to the global mean $\bm{\mu}_g^{(t)}$ defined below. A new rule is created if $\mathbf{x}_t$ is closer to, or farther from, the global mean than every existing centre, or if the Chebyshev distance to the nearest centre is not smaller than the global dispersion $\sigma_g^{(t)}$. Otherwise, the nearest rule absorbs the observation: its centre and support are updated as running means, and its radius is updated as described next. When the number of rules exceeds a maximum, the rule with the lowest support is removed.
+
+\subsubsection*{Consequent update}
+After the structure update, the class histograms are updated with exponential forgetting (factor $0.99$) and an increment equal to the rule activation. A rule is updated only if the maximum activation over all rules is at least $0.3$, its own activation is at least $0.15$ times that maximum, and the Chebyshev distance between $\mathbf{x}_t$ and its centre is at most $3\sigma_r$. This last ``safe update'' condition is the second place, besides \eqref{eq:membership}, where the radius is used.
+
+\subsubsection*{Radius update}
 Let $\mathbf{x}_t \in \mathbb{R}^d$ be the feature vector of the observation at time $t$, where $d \in \mathbb{N}$ is the number of features. The baseline records the running mean of all observations up to time $t$, $\bm{\mu}^{(t)}_g \in \mathbb{R}^d$ (\texttt{global\_\allowbreak mean}), and the running mean of squared Euclidean norms, $Q^{(t)}_g \in \mathbb{R}_{\ge 0}$ (\texttt{global\_\allowbreak X2}):
 \par\noindent
 
@@ -237,16 +288,19 @@ It then calculates the global dispersion $\sigma^{(t)}_g \in \mathbb{R}_{\ge 0}$
 Therefore, each updated rule's radius moves towards the same global dispersion $\sigma^{(t)}_g$, regardless of its local distribution. For the first rule created at $t=1$, we have $\sigma^{(1)}_1 = 1$ (\texttt{self.\allowbreak \_\allowbreak create\_\allowbreak rule(x,\allowbreak\ y,\allowbreak\ sigma=1.0)} in the code).
 
 \subsection{Research Motivation and Limitation}
+\label{sec:motivation}
 % COURSE-GUIDE: State the specific baseline choice or unanswered phenomenon motivating the investigation.
-\textbf{DELETE BEFORE SUBMISSION:} Explain precisely what remains uncertain, limited, untested, or potentially improvable in the baseline for your chosen topic.
-
 Instead of estimating dispersion over the entire stream, we estimate it independently for each rule.
+
+Equation~\eqref{eq:baseline_sigma_r} is an exponential moving average whose target is the same for all rules. After a few updates, every active rule has a radius close to $\sigma_g$, irrespective of whether it covers a tight cluster or a broad region. Since $\sigma_g$ summarises the spread of the \emph{whole} normalised stream, it is likely to be too wide for rules that cover small regions. This blurs their memberships in \eqref{eq:membership} and lets distant observations update their consequents through the $3\sigma_r$ safe-update condition. Whether a radius that tracks the rule's own data would sharpen the model, and whether this helps or hurts prediction, is the question we test.
+
+Two structural properties of the baseline determine what a radius change \emph{cannot} affect. First, rule creation depends only on centres, the global mean, and $\sigma_g$, never on $\sigma_r$. Second, the merge step is only called immediately after a rule is created, when the new rule has support $n_r = 1$, but it requires both rules to have support of at least $10$ (\texttt{min\_\allowbreak support\_\allowbreak for\_\allowbreak merge}). Merging therefore never takes place. As a result, changing $\sigma_r$ cannot alter the number of rules; it can only alter memberships, consequents, and hence predictions.
 
 \subsection{Proposed Extension}
 \label{sec:proposed_math_formulation}
 % COURSE-GUIDE: Define what state is stored, when adaptation is triggered, new parameters, and what remains unchanged.
 % COURSE-GUIDE: If this is an analysis-only project, explain the new experimental characterization instead of inventing an architectural modification.
-\textbf{DELETE BEFORE SUBMISSION:} Present your extension or investigation precisely enough that another researcher could reproduce it.
+Our extension changes only the \emph{target} of the radius update; the new state variable is one scalar per rule, $Q_r$ (\texttt{local\_\allowbreak X2}), and the only new hyperparameter is $n_{\min}$.
 
 Let $n^{(t)}_r \in \mathbb{N}_0$ be the number of observations incorporated into rule $r$, labelled as \texttt{r.support} in the code. Next, we define the running mean of squared Euclidean norms of the observations incorporated into rule $r$, and the local dispersion of rule $r$ using its centre $\mathbf{c}_r$ (which in the code is the running mean of the rule's observations):
 
@@ -260,6 +314,8 @@ Q^{(t)}_r &\coloneqq
 \delta^{(t)}_r &\coloneqq \sqrt{\frac{Q^{(t)}_r - \lVert \mathbf{c}^{(t)}_r \rVert^2}{2}}.
 \end{align}
 
+The quantity $Q_r - \lVert\mathbf{c}_r\rVert^2$ is the total (trace) variance of the observations assigned to rule $r$, so $\delta_r$ is computed like $\sigma_g$ but over the rule's own data. In the code, the argument of the square root is floored at $0$ to guard against floating-point error, and the resulting target is floored at $10^{-3}$ to keep the radius strictly positive.
+
 Then, when an observation is incorporated into rule $r$ and $n_r^{(t)} \ge n_{\min}$, we use $\delta^{(t)}_r$ instead of $\sigma^{(t)}_g$:
 
 \begin{equation}
@@ -269,23 +325,28 @@ Then, when an observation is incorporated into rule $r$ and $n_r^{(t)} \ge n_{\m
 
 As a result, the rule's radius moves towards its own local dispersion $\delta^{(t)}_r$ instead of the global $\sigma^{(t)}_g$. Since a newly created rule has $\delta_r = 0$, the global update is retained until $n_r^{(t)} \ge n_{\min}$. When rules merge, their $Q_r$ statistics are combined using their respective supports as weights.
 
+In our experiments the merge branch is never reached (see Section~\ref{sec:motivation}).
+
+Everything else is identical in both variants: rule creation (including the initial radius $\sigma_g$), the merge and removal logic, the membership function and UnimNeuron aggregation, the feature weights, the consequent update, the $0.8/0.2$ smoothing coefficients, all hyperparameters, and the evaluation protocol. The update costs $O(d)$ extra operations per observation and one extra float per rule.
+
 % ============================================================
 \section{Experimental Setup}
+\label{sec:setup}
 % ============================================================
 % COURSE-GUIDE: This section should make a FAIR comparison reproducible.
 % COURSE-GUIDE: In stream mining, temporal order and evaluation protocol are part of the method.
 
 \subsection{Datasets and Streams}
 % COURSE-GUIDE: Report source/provenance, sample count, features/classes, temporal order, preprocessing, and whether data are live or replayed.
-\textbf{DELETE BEFORE SUBMISSION:} Describe the streams used and why they are appropriate for the research question.
+All streams are loaded through River 0.26.1. They combine low- and higher-dimensional inputs, generated and real data, and stationary and drifting concepts, which lets us see where a local radius matters. Each stream is consumed in its native order, and only the first $N$ observations (Table~\ref{tab:selected_data_streams}) are used.
 
 We use four data streams supported by the original UnimNeuron repository:
 
 \begin{itemize}
-    \item \textbf{Sine:}
-    \item \textbf{Bananas:}
-    \item \textbf{Elec2:}
-    \item \textbf{Agrawal Concept Drift:} uses drift marker at sample 10,000.
+    \item \textbf{Sine:} synthetic (\texttt{synth.Sine}, seed 42); two features drawn uniformly in $[0,1]$, labelled by whether the point lies below a sine curve. With the default settings there is no noise and no drift, so the class boundary is non-linear but stationary.
+    \item \textbf{Bananas:} artificial benchmark dataset (\texttt{datasets.Bananas}); 5,300 two-dimensional points belonging to banana-shaped clusters, giving a non-linear class boundary; the first 5,000 are used.
+    \item \textbf{Elec2:} real (\texttt{datasets.Elec2}); 45,312 half-hourly records from the Australian New South Wales electricity market with 8 features (date, day, period, NSW price and demand, Victoria price and demand, transfer); the label states whether the price goes up or down. The first 10,000 records are used. As real market data, its concepts may change over time in ways that are not known in advance.
+    \item \textbf{Agrawal Concept Drift:} uses drift marker at sample 10,000. Synthetic (\texttt{synth.ConceptDriftStream}); nine features describing a loan applicant (salary, commission, age, education level, car, zip code, house value, years owned, loan). The stream starts with classification function 0 (seed 1) and gradually switches to function 1 (seed 2) through a sigmoid transition of width 1,000 (stream seed 42). The categorical attributes are integer-coded and treated as numeric.
 \end{itemize}
 
 \autoref{tab:selected_data_streams} shows for each data stream, the number of samples, features, and classes.
@@ -310,30 +371,26 @@ Agrawal (concept drift) & 20,000 & 9 & 2 \\
 \subsection{Evaluation Protocol}
 % COURSE-GUIDE: Explain test-then-train/prequential order when applicable.
 % COURSE-GUIDE: State warm-up, delayed labels, windowed metrics, drift markers, or other choices if used.
-\textbf{DELETE BEFORE SUBMISSION:} Define the exact observation-by-observation evaluation sequence and any protocol-specific settings.
-
 We use prequential (test-then-train) evaluation, following the methodology of the original UnimNeuron implementation. For each observation $\mathbf{x}_t$, the model first predicts its class label $\hat{y}_t$ without using the true label $y_t$. The prediction is then evaluated, after which the model is updated using $(\mathbf{x}_t, y_t)$.
 
 The original implementation normalizes the data using the minimum and maximum values of the entire stream, including future observations. To prevent this temporal leakage, we changed the normalization procedure to use only the minimum and maximum values observed up to the previous time step. These values are updated after each observation is normalized, with the resulting values clipped to $[0,1]$. Both models use the same normalized data.
 
+The first observation, for which no previous minimum or maximum exists, is mapped to $\mathbf{0}$. Both models receive the observations in the same order, with no warm-up period: the first prediction (before any learning) is fixed to class 0 and counted in the metrics.
+
 \subsection{Baselines}
 % COURSE-GUIDE: At minimum include the original baseline that you modify/analyse.
 % COURSE-GUIDE: All compared methods must see the same observations in the same order under the same metric definitions.
-\textbf{DELETE BEFORE SUBMISSION:} Identify the comparison methods and explain why each baseline is scientifically relevant.
-
 We use the original UnimNeuron Safe implementation as our baseline, which updates each rule's dispersion parameter using the global stream dispersion estimate, as described in \autoref{sec:baseline_math_formulation}. We compare it against our proposed local-dispersion variant, as described in \autoref{sec:proposed_math_formulation}.
 
 \subsection{Metrics}
 % COURSE-GUIDE: Select metrics that answer the RQ: predictive, structural, drift, interpretability, runtime/memory, etc.
-\textbf{DELETE BEFORE SUBMISSION:} Define the metrics and, when not standard, give the formula or exact implementation.
-
 The predictive metrics we measure are the final prequential accuracy and macro-F, together with the mean $\pm$ standard deviation of their cumulative histories over time. For structural and resource metrics, we record the number of rules over time, the evolution of rule dispersion parameters $\sigma_r$ over time, processing time, and the repository's stability indicators, including prediction fallbacks and numerical instabilities.
+
+Both predictive metrics are computed cumulatively from a confusion matrix that is updated after every prediction. Macro-F1 averages the per-class F1 scores, so it is sensitive to a model that favours one class. The mean and standard deviation of a cumulative history summarise the trajectory of a single run, \emph{not} the variability across repeated runs. The radius $\sigma_r$ of every rule is recorded every 10 observations, processing time is the total wall-clock time of the prequential loop, and a prediction fallback is a prediction that raised an error or was non-finite and was replaced by class 0.
 
 \subsection{Implementation and Reproducibility Details}
 % COURSE-GUIDE: Report repository/version, packages, important hyperparameters, seeds/repetitions, and hardware when relevant.
 % COURSE-GUIDE: Do not hide parameter choices in source code only.
-\textbf{DELETE BEFORE SUBMISSION:} Record the settings needed to reproduce your experiments.
-
 The experiments are run with the \texttt{experiments/\allowbreak exp\_\allowbreak sota\_\allowbreak comparison.\allowbreak py} script on the GitHub repository. The script loads the settings defined in \texttt{experiments/\allowbreak experiment\_\allowbreak config.\allowbreak yaml}, such as the selected data streams shown in \autoref{tab:selected_data_streams}, model hyperparameters shown in \autoref{tab:hyperparameters}, selected metrics, results out-directory, and plotting settings. See the \texttt{README.md} in the GitHub repository for more details on how to run it locally.
 
 The experiments were conducted using Python \texttt{3.12.3} on \texttt{Windows 10}, with an \texttt{AMD Ryzen 7 7800X3D 8-\allowbreak Core} processor and \texttt{63.4} GB of RAM. The main dependencies were NumPy \texttt{2.2.6}, Matplotlib \texttt{3.11.2}, River \texttt{0.26.1}, and SciPy \texttt{1.18.1}. The complete dependency list is available in \texttt{requirements.\allowbreak txt} in the GitHub repository.
@@ -360,6 +417,7 @@ All baseline hyperparameters are kept fixed across the compared methods. The min
 
 % ============================================================
 \section{Results and Discussion}
+\label{sec:results}
 % ============================================================
 % COURSE-GUIDE: RESULTS = what happened. DISCUSSION = why it may have happened.
 % COURSE-GUIDE: Every major figure/table should answer an RQ, hypothesis, or methodological claim.
@@ -368,9 +426,13 @@ All baseline hyperparameters are kept fixed across the compared methods. The min
 % COURSE-GUIDE: The subsections below are a menu; combine/remove them when scientifically justified.
 
 \subsection{Predictive Performance}
-\textbf{DELETE BEFORE SUBMISSION:} Report the predictive evidence that directly addresses the research question. Do not describe every number in a table; emphasize relevant patterns and uncertainty.
-
  \autoref{tab:predictive_performance} shows for each model, data stream, and metric, the final metric score and the mean $\pm$ standard deviation of its cumulative history.
+
+The effect of local dispersion depends strongly on the stream. On the two low-dimensional, non-linear streams it is large and consistent across both metrics. On Sine, final accuracy rises from 0.691 to 0.815 ($+0.124$) and macro-F1 from 0.646 to 0.805 ($+0.159$). On Bananas, final accuracy rises from 0.542 to 0.627 ($+0.085$) and macro-F1 from 0.462 to 0.586 ($+0.124$). The mean of the cumulative curve also improves ($+0.122$ on Sine and $+0.055$ on Bananas for accuracy), so the gain is not limited to the end of the stream. Macro-F1 improves more than accuracy, which suggests that the baseline's errors are concentrated in one class and that local radii mostly recover the class it neglects.
+
+On Elec2 the two variants are practically equivalent: final accuracy is slightly lower with local dispersion (0.591 vs.\ 0.598), final macro-F1 slightly higher (0.575 vs.\ 0.572), and the mean accuracy is identical up to $0.001$. On the drifting Agrawal stream, all reported metrics are identical to three decimals.
+
+Processing times of the two variants differ by less than 4\% on every stream, in both directions (e.g.\ 179.7\,s vs.\ 172.9\,s on Sine and 94.6\,s vs.\ 96.8\,s on Agrawal), and neither variant produced any prediction fallbacks or numerical instabilities.
 
 \begin{table*}[t]
 \centering
@@ -429,20 +491,17 @@ Agrawal
 
 \subsection{Structural and Complexity Analysis}
 % COURSE-GUIDE: Examples: rule count, active features, pruning/merge events, operator distribution, stability, memory/time.
-\textbf{DELETE BEFORE SUBMISSION:} Report structural evidence if it helps answer the RQ. A performance-neutral result may still be important if the model becomes smaller, more stable, faster, or more interpretable.
-
 \autoref{tab:predictive_performance} also shows for each model and data stream its total processing time, followed by the total number of fallbacks and instabilities that were triggered.
 
 The number of rules each model made was identical.
 
+On Sine, for example, both variants grow to roughly 140 rules, well below the cap of 500 (\autoref{fig:sine_rule_sigma_heatmap}). This is expected rather than coincidental: as explained in Section~\ref{sec:motivation}, rule creation depends on $\sigma_g$ and not on $\sigma_r$, and the merge step never fires, so the rule base evolves identically for both variants. The proposed change therefore does not make the model more compact or more complex; it changes only how the existing rules respond and learn.
+
 \subsection{Topic-Specific Analysis}
 % COURSE-GUIDE: Adapt this to drift recovery, anomaly signals, interpretability, imbalance, operator behaviour, etc.
-\textbf{DELETE BEFORE SUBMISSION:} Add the analysis that is unique to your topic and cannot be captured by generic predictive metrics alone.
-
 \autoref{fig:sine_rule_sigma_heatmap} shows the evolution of each rule's dispersion parameter $\sigma_r$ over time in the configured Sine data stream, for the baseline and proposed models. For the baseline model, it can be seen clearly that the rule radii tend to converge towards similar values. This makes sense because, as shown in \autoref{eq:baseline_sigma_r}, each updated rule's radius moves towards the same global dispersion $\sigma_g$.
 
 For the proposed model, it can be seen that the rule radii vary across rules. This is because, as shown in \autoref{eq:proposed_sigma_r}, the rule's radius moves towards its own local dispersion. One interesting pattern is that many rule radii start at relatively high values and subsequently decrease. This happens because newly created rules (except the first) are initialized with $\sigma_g$, and subsequent radius updates use the global estimate while $n_r < n_{\min}$, and switch to the local estimate once $n_r \ge n_{\min}$. A few rules, however, still maintain a high $\sigma_r$ value. This may be because their support remains below $n_{\min}$, so the local-dispersion update is not applied.
-
 % COURSE-GUIDE: Example figure syntax using a placeholder box; replace it with an actual exported figure.
 \begin{figure*}[t]
 \centering
@@ -452,23 +511,41 @@ For the proposed model, it can be seen that the rule radii vary across rules. Th
 \end{figure*}
 
 \subsection{Statistical Analysis}
+\label{sec:stats}
 % COURSE-GUIDE: Include a statistical procedure only when justified by the experimental design.
 % COURSE-GUIDE: Report effect sizes/uncertainty where appropriate; do not equate p-value with practical importance.
-\textbf{DELETE BEFORE SUBMISSION:} Describe and report statistical comparisons if your experiment requires them; otherwise explain why descriptive evidence is sufficient.
-
 Given the limited number of evaluated data streams (four), we focus on descriptive comparisons rather than formal statistical hypothesis testing. In particular, we compare the differences in accuracy and macro-F1 between the baseline and proposed models across the selected streams. A Wilcoxon signed-rank test was considered, but its statistical power would be limited by the small number of paired observations. Therefore, the observed differences are interpreted in terms of their magnitude and consistency across datasets, without making claims of statistical significance.
 
 \subsection{Discussion}
 % COURSE-GUIDE: Suggested pattern: observation -> mechanism -> literature connection -> trade-off -> limitation.
 % COURSE-GUIDE: Explicitly discuss unexpected and negative results.
-\textbf{DELETE BEFORE SUBMISSION:} Interpret the evidence, connect it to the model mechanisms and related work, discuss trade-offs, and state the limits of generalization.
+\subsubsection*{Why local radii help on Sine and Bananas}
+Both streams have two features and a curved class boundary. Correct classification near such a boundary requires rules whose influence stays local, so that a point is classified by the rules closest to it. The global radius makes rules wide (\autoref{fig:sine_rule_sigma_heatmap}), which has two effects: predictions become averages over many rules, and wide safe-update zones let each rule accumulate counts of both classes. The larger improvement in macro-F1 than in accuracy is consistent with this: wide rules mainly lose the minority side of the boundary. This mirrors the motivation behind cluster-specific radii in exTS and PANFIS \cite{angelov2006exts,pratama2014panfis}, which is that a rule's zone of influence should follow the scatter of its own data.
+
+\subsubsection*{Why the effect vanishes on Elec2 and Agrawal}
+On the higher-dimensional streams (8 and 9 features), the change in the radius barely reaches the prediction. Several mechanisms may contribute; we did not isolate them experimentally. First, a single scalar radius is shared by all features of a rule, so a radius matched to the total variance can still be too narrow for some features and too wide for others. Second, with many features the UnimNeuron aggregation in \eqref{eq:unim} is more likely to fall into the COMP regime, where memberships are averaged over features. Low-relevance features are additionally pulled towards $e$ by the weighting in \eqref{eq:membership}, which dampens any change in individual memberships. Third, on Agrawal the classification functions depend on only a few of the nine attributes (age, and later salary), and several attributes are integer-coded categories for which a Gaussian distance is not meaningful. Both variants reach only about 0.61 accuracy there, which suggests that the rule base itself, not the radius, is the bottleneck. For Elec2, real and evolving dependencies may also make old local statistics stale, because $Q_r$ is a cumulative mean without forgetting.
+
+\subsubsection*{Trade-offs}
+The extension adds one scalar per rule and $O(d)$ work per update, and it did not affect runtime, stability, or rule count. Its benefit is therefore close to free where it helps and costless where it does not. It also makes the radius interpretable as a property of the rule (``this rule covers a region of spread $\sigma_r$''), whereas in the baseline radii carry almost no rule-specific information.
+
+\subsubsection*{Limitations}
+The evidence comes from four streams and one run per stream, so we cannot quantify run-to-run variability or test significance (Section~\ref{sec:stats}). Results for the synthetic streams depend on a single generator seed. Only one value of $n_{\min}$ was evaluated, and we did not study the radius of rules whose support stays below $n_{\min}$. Recovery behaviour after the Agrawal drift was not analysed. Finally, because the baseline never merges rules, the support-weighted merge of $Q_r$ in our extension was not exercised.
 
 % ============================================================
 \section{Conclusions and Future Work}
+\label{sec:conclusion}
 % ============================================================
 % COURSE-GUIDE: Recommended order: direct answer to RQ -> key evidence -> main limitation/trade-off -> realistic future work.
 % COURSE-GUIDE: Do not introduce new experiments, datasets, citations, or claims here.
-\textbf{DELETE BEFORE SUBMISSION:} Answer the research question directly, summarize the evidence that supports that answer, acknowledge the main limitation, and propose realistic next steps.
+We asked whether rule-specific dispersion estimates improve the predictive performance or change the structure of the evolving UnimNeuron classifier compared with its global dispersion update. The answer depends on the stream. On the two low-dimensional streams with non-linear boundaries, Sine and Bananas, local radii improved final prequential accuracy by 0.124 and 0.085 and macro-F1 by 0.159 and 0.124. On Elec2 the effect was negligible, and on the drifting Agrawal stream there was none. Structurally, the number of rules was unchanged on every stream, because rule creation in the baseline does not use the rule radii and the merge step never fires; on Sine, where we inspected them, the radii became heterogeneous and considerably narrower. Our hypothesis is therefore supported for low-dimensional, non-linear streams but not in general, and the main limitation is that it rests on four streams with a single run each.
+
+Future work should first strengthen the evidence, using several generator seeds and more streams so that a paired test across streams becomes meaningful, together with a sensitivity analysis of $n_{\min}$. Two directions follow from the discussion: per-feature local radii, which would address the mismatch between a scalar radius and features of different spread, and a fading-factor version of $Q_r$, so that local radii can follow drift. Making the merge step reachable would also allow local radii to influence the rule base itself.
+
+\section*{Reproducibility Statement}
+All code, the configuration file, and the instructions to reproduce every table and figure are available in the project repository.\footnote{\url{https://github.com/LouisSilva/Data-Stream-Mining-Group-Project-T07}} The baseline is kept unchanged in \texttt{src/\allowbreak baseline/} and the extension is in \texttt{src/\allowbreak proposed/}.
+
+\section*{AI-Use Statement}
+Generative AI tools were used for coding assistance, for checking the consistency between the paper's equations and the implementation, as well as parts of the text. All generated content was reviewed, edited and verified by the authors; all reported results were produced by the authors' own experiment runs, and every reference was checked against its publisher or an institutional repository.
 
 % ============================================================
 % COURSE-GUIDE: REFERENCES
