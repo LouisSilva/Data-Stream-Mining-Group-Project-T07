@@ -236,9 +236,10 @@ Our baseline is the \texttt{ENF\_\allowbreak UnimNeuron\_\allowbreak Safe} class
 
 \subsubsection*{Rules and antecedents}
 A rule $r$ stores a centre $\mathbf{c}_r \in \mathbb{R}^d$ (the running mean of the observations assigned to it), a scalar radius $\sigma_r$, a support $n_r$ (number of assigned observations), feature relevance weights $\mathbf{w}_r \in (0,1]^d$, and a class histogram $\mathbf{h}^{\mathrm{cls}}_r \in \mathbb{R}^C$. For an input $\mathbf{x}$, each feature $j$ produces a Gaussian membership that is mixed with the neutral element $e=0.5$ according to its relevance, and the rule activation is given by the UnimNeuron aggregation:
+
 \begin{align}
-a_{r,j} &= \exp\!\left(-\frac{(x_j - c_{r,j})^2}{2\sigma_r^2}\right), \quad
-h_{r,j} = w_{r,j}\,a_{r,j} + (1 - w_{r,j})\,e, \label{eq:membership}\\[4pt]
+a_{r,j} &= \exp\!\left(-\frac{(x_j - c_{r,j})^2}{2\sigma_r^2}\right),\\[4pt]
+h_{r,j} &= w_{r,j}\,a_{r,j} + (1 - w_{r,j})\,e, \label{eq:membership}\\[4pt]
 \mu_r(\mathbf{x}) &=
 \begin{cases}
 \min_j h_{r,j}, & \text{all } h_{r,j} \le e \ \text{(AND)},\\
@@ -246,10 +247,17 @@ h_{r,j} = w_{r,j}\,a_{r,j} + (1 - w_{r,j})\,e, \label{eq:membership}\\[4pt]
 \frac{1}{d}\sum_j h_{r,j}, & \text{otherwise (COMP)}.
 \end{cases} \label{eq:unim}
 \end{align}
+
 The weights $\mathbf{w}$ come from a between/within-class variance ratio computed on a sliding window of the last 200 observations and refreshed every 50 observations; a new rule copies the current weights.
 
 \subsubsection*{Prediction}
-The predicted class is $\hat{y} = \arg\max_k \sum_r \tilde{\mu}_r(\mathbf{x})\, p_{r,k}$, where $\tilde{\mu}_r$ are the activations normalised to sum to one and $p_{r,k}$ are the class proportions of the histogram of rule $r$.
+The predicted class is
+
+\begin{equation}
+\hat{y} = \arg\max_k \sum_r \tilde{\mu}_r(\mathbf{x})\, p_{r,k},
+\end{equation}
+
+where $\tilde{\mu}_r$ are the activations normalised to sum to one and $p_{r,k}$ are the class proportions of the histogram of rule $r$.
 
 \subsubsection*{Structure update}
 For each labelled observation, the model compares the Chebyshev distance of $\mathbf{x}_t$ and of all rule centres to the global mean $\bm{\mu}_g^{(t)}$ defined below. A new rule is created if $\mathbf{x}_t$ is closer to, or farther from, the global mean than every existing centre, or if the Chebyshev distance to the nearest centre is not smaller than the global dispersion $\sigma_g^{(t)}$. Otherwise, the nearest rule absorbs the observation: its centre and support are updated as running means, and its radius is updated as described next. When the number of rules exceeds a maximum, the rule with the lowest support is removed.
@@ -338,15 +346,15 @@ Everything else is identical in both variants: rule creation (including the init
 
 \subsection{Datasets and Streams}
 % COURSE-GUIDE: Report source/provenance, sample count, features/classes, temporal order, preprocessing, and whether data are live or replayed.
-All streams are loaded through River 0.26.1. They combine low- and higher-dimensional inputs, generated and real data, and stationary and drifting concepts, which lets us see where a local radius matters. Each stream is consumed in its native order, and only the first $N$ observations (Table~\ref{tab:selected_data_streams}) are used.
+All streams are loaded through River \texttt{0.26.1}. They combine low- and higher-dimensional inputs, generated and real data, and stationary and drifting concepts, which lets us see where a local radius matters. Each stream is consumed in its native order, and only the first $N$ observations (\autoref{tab:selected_data_streams}) are used.
 
 We use four data streams supported by the original UnimNeuron repository:
 
 \begin{itemize}
-    \item \textbf{Sine:} synthetic (\texttt{synth.Sine}, seed 42); two features drawn uniformly in $[0,1]$, labelled by whether the point lies below a sine curve. With the default settings there is no noise and no drift, so the class boundary is non-linear but stationary.
-    \item \textbf{Bananas:} artificial benchmark dataset (\texttt{datasets.Bananas}); 5,300 two-dimensional points belonging to banana-shaped clusters, giving a non-linear class boundary; the first 5,000 are used.
-    \item \textbf{Elec2:} real (\texttt{datasets.Elec2}); 45,312 half-hourly records from the Australian New South Wales electricity market with 8 features (date, day, period, NSW price and demand, Victoria price and demand, transfer); the label states whether the price goes up or down. The first 10,000 records are used. As real market data, its concepts may change over time in ways that are not known in advance.
-    \item \textbf{Agrawal Concept Drift:} uses drift marker at sample 10,000. Synthetic (\texttt{synth.ConceptDriftStream}); nine features describing a loan applicant (salary, commission, age, education level, car, zip code, house value, years owned, loan). The stream starts with classification function 0 (seed 1) and gradually switches to function 1 (seed 2) through a sigmoid transition of width 1,000 (stream seed 42). The categorical attributes are integer-coded and treated as numeric.
+    \item \textbf{Sine:} synthetic (\texttt{synth.\allowbreak Sine}, seed 42); two features drawn uniformly in $[0,1]$, labelled by whether the point lies below a sine curve. With the default settings there is no noise and no drift, so the class boundary is non-linear but stationary.
+    \item \textbf{Bananas:} artificial benchmark dataset (\texttt{datasets.\allowbreak Bananas}); 5,300 two-dimensional points belonging to banana-shaped clusters, giving a non-linear class boundary; the first 5,000 are used.
+    \item \textbf{Elec2:} real (\texttt{datasets.\allowbreak Elec2}); 45,312 half-hourly records from the Australian New South Wales electricity market with 8 features (date, day, period, NSW price and demand, Victoria price and demand, transfer); the label states whether the price goes up or down. The first 10,000 records are used. As real market data, its concepts may change over time in ways that are not known in advance.
+    \item \textbf{Agrawal Concept Drift:} uses drift marker at sample 10,000. Synthetic (\texttt{synth.\allowbreak ConceptDriftStream}); nine features describing a loan applicant (salary, commission, age, education level, car, zip code, house value, years owned, loan). The stream starts with classification function 0 (seed 1) and gradually switches to function 1 (seed 2) through a sigmoid transition of width 1,000 (stream seed 42). The categorical attributes are integer-coded and treated as numeric.
 \end{itemize}
 
 \autoref{tab:selected_data_streams} shows for each data stream, the number of samples, features, and classes.
@@ -432,7 +440,7 @@ The effect of local dispersion depends strongly on the stream. On the two low-di
 
 On Elec2 the two variants are practically equivalent: final accuracy is slightly lower with local dispersion (0.591 vs.\ 0.598), final macro-F1 slightly higher (0.575 vs.\ 0.572), and the mean accuracy is identical up to $0.001$. On the drifting Agrawal stream, all reported metrics are identical to three decimals.
 
-Processing times of the two variants differ by less than 4\% on every stream, in both directions (e.g.\ 179.7\,s vs.\ 172.9\,s on Sine and 94.6\,s vs.\ 96.8\,s on Agrawal), and neither variant produced any prediction fallbacks or numerical instabilities.
+Processing times of the two variants differ by less than 4\% on every stream, in both directions (e.g.\ 179.7\,s vs.\ 172.9\,s on Sine and 90.6\,s vs.\ 93.4\,s on Agrawal), and neither variant produced any prediction fallbacks or numerical instabilities.
 
 \begin{table*}[t]
 \centering
@@ -473,11 +481,11 @@ Elec2
 	& \splitcell{0}{0}
 	& \splitcell{0}{0} \\
 Agrawal
-	& \splitcell{0.614}{0.614}
-	& \splitcellflat[{1.8}]{$0.618 \pm 0.019$}{$0.618 \pm 0.019$}
-	& \splitcell{0.522}{0.522}
-	& \splitcellflat[{1.8}]{$0.544 \pm 0.066$}{$0.544 \pm 0.066$}
-	& \splitcell{94.6}{96.8}
+	& \splitcell{0.632}{0.632}
+	& \splitcellflat[{1.8}]{$0.650 \pm 0.022$}{$0.650 \pm 0.022$}
+	& \splitcell{0.632}{0.631}
+	& \splitcellflat[{1.8}]{$0.492 \pm 0.101$}{$0.492 \pm 0.101$}
+	& \splitcell{90.6}{93.4}
 	& \splitcell{0}{0}
 	& \splitcell{0}{0} \\
 \bottomrule
@@ -493,16 +501,14 @@ Agrawal
 % COURSE-GUIDE: Examples: rule count, active features, pruning/merge events, operator distribution, stability, memory/time.
 \autoref{tab:predictive_performance} also shows for each model and data stream its total processing time, followed by the total number of fallbacks and instabilities that were triggered.
 
-The number of rules each model made was identical.
-
-On Sine, for example, both variants grow to roughly 140 rules, well below the cap of 500 (\autoref{fig:sine_rule_sigma_heatmap}). This is expected rather than coincidental: as explained in Section~\ref{sec:motivation}, rule creation depends on $\sigma_g$ and not on $\sigma_r$, and the merge step never fires, so the rule base evolves identically for both variants. The proposed change therefore does not make the model more compact or more complex; it changes only how the existing rules respond and learn.
+The number of rules each model made was identical. On Sine, for example, both variants grow to roughly 140 rules, well below the cap of 500 (\autoref{fig:sine_rule_sigma_heatmap}). This is expected rather than coincidental: as explained in Section~\ref{sec:motivation}, rule creation depends on $\sigma_g$ and not on $\sigma_r$, and the merge step never fires, so the rule base evolves identically for both variants. The proposed change therefore does not make the model more compact or more complex; it changes only how the existing rules respond and learn.
 
 \subsection{Topic-Specific Analysis}
 % COURSE-GUIDE: Adapt this to drift recovery, anomaly signals, interpretability, imbalance, operator behaviour, etc.
 \autoref{fig:sine_rule_sigma_heatmap} shows the evolution of each rule's dispersion parameter $\sigma_r$ over time in the configured Sine data stream, for the baseline and proposed models. For the baseline model, it can be seen clearly that the rule radii tend to converge towards similar values. This makes sense because, as shown in \autoref{eq:baseline_sigma_r}, each updated rule's radius moves towards the same global dispersion $\sigma_g$.
 
 For the proposed model, it can be seen that the rule radii vary across rules. This is because, as shown in \autoref{eq:proposed_sigma_r}, the rule's radius moves towards its own local dispersion. One interesting pattern is that many rule radii start at relatively high values and subsequently decrease. This happens because newly created rules (except the first) are initialized with $\sigma_g$, and subsequent radius updates use the global estimate while $n_r < n_{\min}$, and switch to the local estimate once $n_r \ge n_{\min}$. A few rules, however, still maintain a high $\sigma_r$ value. This may be because their support remains below $n_{\min}$, so the local-dispersion update is not applied.
-% COURSE-GUIDE: Example figure syntax using a placeholder box; replace it with an actual exported figure.
+
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.9\textwidth]{./figures/Sine_synth_sigma_heatmap.pdf}

@@ -88,7 +88,7 @@ datasets:
   ConceptDrift_Agrawal:
     type: synth
     generator: ConceptDriftStream
-    params: {seed: 42, position: 2500, width: 1000}
+    params: {seed: 42, position: 10000, width: 1000}
     stream:
       generator: Agrawal
       params: {seed: 1, classification_function: 0}
