@@ -138,7 +138,7 @@
 % COURSE-GUIDE: (4) experimental setting, (5) principal result, (6) significance.
 % COURSE-GUIDE: Avoid vague phrases such as "excellent results"; report the central evidence.
 \begin{abstract}
-Evolving neuro-fuzzy classifiers learn from data streams by creating and adapting fuzzy rules whose Gaussian memberships are controlled by a dispersion (radius) parameter. In the evolving UnimNeuron classifier, every rule stores its own radius, but all radii are pulled towards a single global estimate of the stream's dispersion, so rules covering compact and spread-out regions end up with practically the same width. We ask whether rule-specific radii, estimated from the observations each rule absorbs, change predictive quality and model structure compared with this global update. We implement a minimal extension that replaces the global target with a recursively computed local dispersion once a rule has collected $n_{\min}=5$ observations, keeping every other component fixed. Both variants are evaluated prequentially on two synthetic streams (Sine, concept-drifting Agrawal), an artificial benchmark dataset (Bananas), and a real stream (Elec2) with leakage-free online normalisation. Local dispersion raised final prequential accuracy from 0.691 to 0.815 on Sine and from 0.542 to 0.627 on Bananas, with similar gains in macro-F1, left Elec2 practically unchanged and Agrawal identical, at no additional runtime cost. These results indicate that rule radii mainly affect how sharply existing rules respond rather than how many rules are created, and that their benefit is clearest on low-dimensional streams with non-linear class boundaries.
+Evolving neuro-fuzzy classifiers learn from data streams by creating and adapting fuzzy rules whose Gaussian memberships are controlled by a dispersion (radius) parameter. In the evolving UnimNeuron classifier, every rule stores its own radius, but all radii are pulled towards a single global estimate of the stream's dispersion, so rules covering compact and spread-out regions end up with practically the same width. We ask whether rule-specific radii, estimated from the observations each rule absorbs, change predictive quality and model structure compared with this global update. We implement a minimal extension that replaces the global target with a recursively computed local dispersion once a rule has collected $n_{\min}=5$ observations, keeping every other component fixed. Both variants are evaluated prequentially on two synthetic streams (Sine, concept-drifting Agrawal), an artificial benchmark dataset (Bananas), and a real stream (Elec2) with leakage-free online normalisation. Local dispersion raised final prequential accuracy from 0.691 to 0.815 on Sine and from 0.542 to 0.627 on Bananas, with similar gains in macro-F1, left Elec2 practically unchanged and Agrawal identical, with negligible differences in observed processing time. These results indicate that rule radii mainly affect how sharply existing rules respond rather than how many rules are created, and that their benefit is clearest on low-dimensional streams with non-linear class boundaries.
 \end{abstract}
 
 % ============================================================
@@ -175,7 +175,7 @@ The contributions of this paper are:
     \item a controlled prequential comparison against the unchanged baseline on four streams, using an online min--max normalisation that removes the future-information leakage of the original experimental script;
     \item a structural analysis of the rule radii over time, together with an explanation, based on the model's update logic, of why the rule base size is unaffected by the radius.
 \end{itemize}
-Section~\ref{sec:background} introduces the background and related work, Section~\ref{sec:method} describes the baseline and our extension, Section~\ref{sec:setup} the experimental setup, Section~\ref{sec:results} the results and discussion, and Section~\ref{sec:conclusion} concludes.
+\autoref{sec:background} introduces the background and related work, \autoref{sec:method} describes the baseline and our extension, \autoref{sec:setup} the experimental setup, \autoref{sec:results} the results and discussion, and \autoref{sec:conclusion} concludes.
 
 % COURSE-GUIDE: A contribution list can be useful. Example structure (leave as comments, do not copy mechanically):
 % COURSE-GUIDE: - We investigate [specific unanswered question].
@@ -204,7 +204,7 @@ The standard way to evaluate such learners is prequential (test-then-train) eval
 % COURSE-GUIDE: The reader should understand what a rule/cloud is, how the baseline evolves, and the relevant UnimNeuron mechanism.
 Evolving fuzzy systems represent the input space with a set of rules (or clouds/clusters), each described by a prototype (centre) and a zone of influence (radius) \cite{skrjanc2019survey}. As data arrive, new rules are created in uncovered regions, and existing rules adapt their centres, radii, and consequents; some methods also merge or prune redundant rules. The antecedent of each rule measures how strongly an observation belongs to the rule, typically through per-feature membership functions combined by a t-norm.
 
-UnimNeuron \cite{souza2026unimneuron} replaces the fixed combination of memberships with a neuron whose behaviour depends on a neutral element $e$: if all inputs lie below $e$ the neuron acts as an AND, if all lie above $e$ it acts as an OR, and otherwise it compensates between them. This lets every rule choose, per observation, an interpretable logical connective. The published codebase provides an evolving classifier built around this neuron, which we use as our baseline and describe in Section~\ref{sec:baseline_math_formulation}.
+UnimNeuron \cite{souza2026unimneuron} replaces the fixed combination of memberships with a neuron whose behaviour depends on a neutral element $e$: if all inputs lie below $e$ the neuron acts as an AND, if all lie above $e$ it acts as an OR, and otherwise it compensates between them. This lets every rule choose, per observation, an interpretable logical connective. The published codebase provides an evolving classifier built around this neuron, which we use as our baseline and describe in \autoref{sec:baseline_math_formulation}.
 
 \subsection{Topic-Specific Related Work}
 % COURSE-GUIDE: Use the Expanded Research Topics Catalogue as the STARTING reading map.
@@ -238,9 +238,9 @@ Our baseline is the \texttt{ENF\_\allowbreak UnimNeuron\_\allowbreak Safe} class
 A rule $r$ stores a centre $\mathbf{c}_r \in \mathbb{R}^d$ (the running mean of the observations assigned to it), a scalar radius $\sigma_r$, a support $n_r$ (number of assigned observations), feature relevance weights $\mathbf{w}_r \in (0,1]^d$, and a class histogram $\mathbf{h}^{\mathrm{cls}}_r \in \mathbb{R}^C$. For an input $\mathbf{x}$, each feature $j$ produces a Gaussian membership that is mixed with the neutral element $e=0.5$ according to its relevance, and the rule activation is given by the UnimNeuron aggregation:
 
 \begin{align}
-a_{r,j} &= \exp\!\left(-\frac{(x_j - c_{r,j})^2}{2\sigma_r^2}\right),\\[4pt]
-h_{r,j} &= w_{r,j}\,a_{r,j} + (1 - w_{r,j})\,e, \label{eq:membership}\\[4pt]
-\mu_r(\mathbf{x}) &=
+a_{r,j} &\coloneqq \exp\!\left(-\frac{(x_j - c_{r,j})^2}{2\sigma_r^2}\right),\\[4pt]
+h_{r,j} &\coloneqq w_{r,j}\,a_{r,j} + (1 - w_{r,j})\,e, \label{eq:membership}\\[4pt]
+\mu_r(\mathbf{x}) &\coloneqq
 \begin{cases}
 \min_j h_{r,j}, & \text{all } h_{r,j} \le e \ \text{(AND)},\\
 \max_j h_{r,j}, & \text{all } h_{r,j} \ge e \ \text{(OR)},\\
@@ -263,7 +263,7 @@ where $\tilde{\mu}_r$ are the activations normalised to sum to one and $p_{r,k}$
 For each labelled observation, the model compares the Chebyshev distance of $\mathbf{x}_t$ and of all rule centres to the global mean $\bm{\mu}_g^{(t)}$ defined below. A new rule is created if $\mathbf{x}_t$ is closer to, or farther from, the global mean than every existing centre, or if the Chebyshev distance to the nearest centre is not smaller than the global dispersion $\sigma_g^{(t)}$. Otherwise, the nearest rule absorbs the observation: its centre and support are updated as running means, and its radius is updated as described next. When the number of rules exceeds a maximum, the rule with the lowest support is removed.
 
 \subsubsection*{Consequent update}
-After the structure update, the class histograms are updated with exponential forgetting (factor $0.99$) and an increment equal to the rule activation. A rule is updated only if the maximum activation over all rules is at least $0.3$, its own activation is at least $0.15$ times that maximum, and the Chebyshev distance between $\mathbf{x}_t$ and its centre is at most $3\sigma_r$. This last ``safe update'' condition is the second place, besides \eqref{eq:membership}, where the radius is used.
+After the structure update, the class histograms are updated with exponential forgetting (factor $0.99$) and an increment equal to the rule activation. A rule is updated only if the maximum activation over all rules is at least $0.3$, its own activation is at least $0.15$ times that maximum, and the Chebyshev distance between $\mathbf{x}_t$ and its centre is at most $3\sigma_r$. This last ``safe update'' condition is the second place, besides \autoref{eq:membership}, where the radius is used.
 
 \subsubsection*{Radius update}
 Let $\mathbf{x}_t \in \mathbb{R}^d$ be the feature vector of the observation at time $t$, where $d \in \mathbb{N}$ is the number of features. The baseline records the running mean of all observations up to time $t$, $\bm{\mu}^{(t)}_g \in \mathbb{R}^d$ (\texttt{global\_\allowbreak mean}), and the running mean of squared Euclidean norms, $Q^{(t)}_g \in \mathbb{R}_{\ge 0}$ (\texttt{global\_\allowbreak X2}):
@@ -300,7 +300,7 @@ Therefore, each updated rule's radius moves towards the same global dispersion $
 % COURSE-GUIDE: State the specific baseline choice or unanswered phenomenon motivating the investigation.
 Instead of estimating dispersion over the entire stream, we estimate it independently for each rule.
 
-Equation~\eqref{eq:baseline_sigma_r} is an exponential moving average whose target is the same for all rules. After a few updates, every active rule has a radius close to $\sigma_g$, irrespective of whether it covers a tight cluster or a broad region. Since $\sigma_g$ summarises the spread of the \emph{whole} normalised stream, it is likely to be too wide for rules that cover small regions. This blurs their memberships in \eqref{eq:membership} and lets distant observations update their consequents through the $3\sigma_r$ safe-update condition. Whether a radius that tracks the rule's own data would sharpen the model, and whether this helps or hurts prediction, is the question we test.
+\autoref{eq:baseline_sigma_r} is an exponential moving average whose target is the same for all rules. After a few updates, every active rule has a radius close to $\sigma_g$, irrespective of whether it covers a tight cluster or a broad region. Since $\sigma_g$ summarises the spread of the \emph{whole} normalised stream, it is likely to be too wide for rules that cover small regions. This blurs their memberships in \autoref{eq:membership} and lets distant observations update their consequents through the $3\sigma_r$ safe-update condition. Whether a radius that tracks the rule's own data would sharpen the model, and whether this helps or hurts prediction, is the question we test.
 
 Two structural properties of the baseline determine what a radius change \emph{cannot} affect. First, rule creation depends only on centres, the global mean, and $\sigma_g$, never on $\sigma_r$. Second, the merge step is only called immediately after a rule is created, when the new rule has support $n_r = 1$, but it requires both rules to have support of at least $10$ (\texttt{min\_\allowbreak support\_\allowbreak for\_\allowbreak merge}). Merging therefore never takes place. As a result, changing $\sigma_r$ cannot alter the number of rules; it can only alter memberships, consequents, and hence predictions.
 
@@ -319,21 +319,19 @@ Q^{(t)}_r &\coloneqq
 \lVert\mathbf{x}_t\rVert_2^2, & n^{(t)}_r=1,\\[2pt]
 \dfrac{n^{(t-1)}_r Q^{(t-1)}_r + \lVert\mathbf{x}_t\rVert_2^2}{n^{(t)}_r}, & n^{(t)}_r > 1,
 \end{cases} \\[10pt]
-\delta^{(t)}_r &\coloneqq \sqrt{\frac{Q^{(t)}_r - \lVert \mathbf{c}^{(t)}_r \rVert^2}{2}}.
+\delta^{(t)}_r &\coloneqq \sqrt{\frac{\max \left\{Q^{(t)}_r - \lVert \mathbf{c}^{(t)}_r \rVert^2,\, 0 \right\}}{2}}.
 \end{align}
 
-The quantity $Q_r - \lVert\mathbf{c}_r\rVert^2$ is the total (trace) variance of the observations assigned to rule $r$, so $\delta_r$ is computed like $\sigma_g$ but over the rule's own data. In the code, the argument of the square root is floored at $0$ to guard against floating-point error, and the resulting target is floored at $10^{-3}$ to keep the radius strictly positive.
-
-Then, when an observation is incorporated into rule $r$ and $n_r^{(t)} \ge n_{\min}$, we use $\delta^{(t)}_r$ instead of $\sigma^{(t)}_g$:
+The quantity $Q_r - \lVert\mathbf{c}_r\rVert^2$ is the total (trace) variance of the observations assigned to rule $r$, so $\delta_r$ is computed like $\sigma_g$ but over the rule's own data. The argument of the square root is floored at $0$ to guard against floating-point error. Then, when an observation is incorporated into rule $r$ and $n_r^{(t)} \ge n_{\min}$, we use $\delta^{(t)}_r$ instead of $\sigma^{(t)}_g$:
 
 \begin{equation}
 \label{eq:proposed_sigma_r}
-\sigma^{(t)}_r \;=\; 0.8\sigma^{(t-1)}_r \:+\: 0.2\delta^{(t)}_r.
+\sigma^{(t)}_r \coloneqq 0.8\sigma^{(t-1)}_r \:+\: 0.2\max \left\{\delta^{(t)}_r,\, 10^{-3} \right\},
 \end{equation}
 
-As a result, the rule's radius moves towards its own local dispersion $\delta^{(t)}_r$ instead of the global $\sigma^{(t)}_g$. Since a newly created rule has $\delta_r = 0$, the global update is retained until $n_r^{(t)} \ge n_{\min}$. When rules merge, their $Q_r$ statistics are combined using their respective supports as weights.
+where the local dispersion target is lower-bounded by $10^{-3}$ to keep the radius from converging towards zero. As a result, the rule's radius moves towards its own local dispersion $\delta^{(t)}_r$ instead of the global $\sigma^{(t)}_g$. Since a newly created rule has $\delta_r = 0$, the global update is retained until $n_r^{(t)} \ge n_{\min}$. When rules merge, their $Q_r$ statistics are combined using their respective supports as weights.
 
-In our experiments the merge branch is never reached (see Section~\ref{sec:motivation}).
+In our experiments the merge branch is never reached (see \autoref{sec:motivation}).
 
 Everything else is identical in both variants: rule creation (including the initial radius $\sigma_g$), the merge and removal logic, the membership function and UnimNeuron aggregation, the feature weights, the consequent update, the $0.8/0.2$ smoothing coefficients, all hyperparameters, and the evaluation protocol. The update costs $O(d)$ extra operations per observation and one extra float per rule.
 
@@ -501,7 +499,7 @@ Agrawal
 % COURSE-GUIDE: Examples: rule count, active features, pruning/merge events, operator distribution, stability, memory/time.
 \autoref{tab:predictive_performance} also shows for each model and data stream its total processing time, followed by the total number of fallbacks and instabilities that were triggered.
 
-The number of rules each model made was identical. On Sine, for example, both variants grow to roughly 140 rules, well below the cap of 500 (\autoref{fig:sine_rule_sigma_heatmap}). This is expected rather than coincidental: as explained in Section~\ref{sec:motivation}, rule creation depends on $\sigma_g$ and not on $\sigma_r$, and the merge step never fires, so the rule base evolves identically for both variants. The proposed change therefore does not make the model more compact or more complex; it changes only how the existing rules respond and learn.
+The number of rules each model made was identical. On Sine, for example, both variants grow to roughly 140 rules, well below the cap of 500 (\autoref{fig:sine_rule_sigma_heatmap}). This is expected rather than coincidental: as explained in \autoref{sec:motivation}, rule creation depends on $\sigma_g$ and not on $\sigma_r$, and the merge step never fires, so the rule base evolves identically for both variants. The proposed change therefore does not make the model more compact or more complex; it changes only how the existing rules respond and learn.
 
 \subsection{Topic-Specific Analysis}
 % COURSE-GUIDE: Adapt this to drift recovery, anomaly signals, interpretability, imbalance, operator behaviour, etc.
@@ -529,13 +527,13 @@ Given the limited number of evaluated data streams (four), we focus on descripti
 Both streams have two features and a curved class boundary. Correct classification near such a boundary requires rules whose influence stays local, so that a point is classified by the rules closest to it. The global radius makes rules wide (\autoref{fig:sine_rule_sigma_heatmap}), which has two effects: predictions become averages over many rules, and wide safe-update zones let each rule accumulate counts of both classes. The larger improvement in macro-F1 than in accuracy is consistent with this: wide rules mainly lose the minority side of the boundary. This mirrors the motivation behind cluster-specific radii in exTS and PANFIS \cite{angelov2006exts,pratama2014panfis}, which is that a rule's zone of influence should follow the scatter of its own data.
 
 \subsubsection*{Why the effect vanishes on Elec2 and Agrawal}
-On the higher-dimensional streams (8 and 9 features), the change in the radius barely reaches the prediction. Several mechanisms may contribute; we did not isolate them experimentally. First, a single scalar radius is shared by all features of a rule, so a radius matched to the total variance can still be too narrow for some features and too wide for others. Second, with many features the UnimNeuron aggregation in \eqref{eq:unim} is more likely to fall into the COMP regime, where memberships are averaged over features. Low-relevance features are additionally pulled towards $e$ by the weighting in \eqref{eq:membership}, which dampens any change in individual memberships. Third, on Agrawal the classification functions depend on only a few of the nine attributes (age, and later salary), and several attributes are integer-coded categories for which a Gaussian distance is not meaningful. Both variants reach only about 0.61 accuracy there, which suggests that the rule base itself, not the radius, is the bottleneck. For Elec2, real and evolving dependencies may also make old local statistics stale, because $Q_r$ is a cumulative mean without forgetting.
+On the higher-dimensional streams (8 and 9 features), the change in the radius barely reaches the prediction. Several mechanisms may contribute; we did not isolate them experimentally. First, a single scalar radius is shared by all features of a rule, so a radius matched to the total variance can still be too narrow for some features and too wide for others. Second, with many features the UnimNeuron aggregation in \autoref{eq:unim} is more likely to fall into the COMP regime, where memberships are averaged over features. Low-relevance features are additionally pulled towards $e$ by the weighting in \autoref{eq:membership}, which dampens any change in individual memberships. Third, on Agrawal the classification functions depend on only a few of the nine attributes (age, and later salary), and several attributes are integer-coded categories for which a Gaussian distance is not meaningful. Both variants reach only about 0.61 accuracy there, which suggests that the rule base itself, not the radius, is the bottleneck. For Elec2, real and evolving dependencies may also make old local statistics stale, because $Q_r$ is a cumulative mean without forgetting.
 
 \subsubsection*{Trade-offs}
 The extension adds one scalar per rule and $O(d)$ work per update, and it did not affect runtime, stability, or rule count. Its benefit is therefore close to free where it helps and costless where it does not. It also makes the radius interpretable as a property of the rule (``this rule covers a region of spread $\sigma_r$''), whereas in the baseline radii carry almost no rule-specific information.
 
 \subsubsection*{Limitations}
-The evidence comes from four streams and one run per stream, so we cannot quantify run-to-run variability or test significance (Section~\ref{sec:stats}). Results for the synthetic streams depend on a single generator seed. Only one value of $n_{\min}$ was evaluated, and we did not study the radius of rules whose support stays below $n_{\min}$. Recovery behaviour after the Agrawal drift was not analysed. Finally, because the baseline never merges rules, the support-weighted merge of $Q_r$ in our extension was not exercised.
+The evidence comes from four streams and one run per stream, so we cannot quantify run-to-run variability or test significance (\autoref{sec:stats}). Results for the synthetic streams depend on a single generator seed. Only one value of $n_{\min}$ was evaluated, and we did not study the radius of rules whose support stays below $n_{\min}$. Recovery behaviour after the Agrawal drift was not analysed. Finally, because the baseline never merges rules, the support-weighted merge of $Q_r$ in our extension was not exercised.
 
 % ============================================================
 \section{Conclusions and Future Work}
