@@ -8,8 +8,7 @@ python -m venv venv
 venv\Scripts\activate
 pip install -r requirements.txt
 
-python -m experiments.exp_sota_comparison.py
-python -m experiments.exp_ablation.py
+python -m experiments.exp_sota_comparison
 ```
 
 All figures, LaTeX tables, and exported rules will be generated automatically.
