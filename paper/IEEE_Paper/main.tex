@@ -441,63 +441,86 @@ On Elec2 the two variants are practically equivalent: final accuracy is slightly
 Processing times of the two variants differ by less than 4\% on every stream, in both directions (e.g.\ 179.7\,s vs.\ 172.9\,s on Sine and 90.6\,s vs.\ 93.4\,s on Agrawal), and neither variant produced any prediction fallbacks or numerical instabilities.
 
 \begin{table*}[t]
-\centering
-\begin{threeparttable}
-\caption{Experiment results -- Predictive Performance and Stability Indicators}
-\label{tab:predictive_performance}
-\setlength{\tabcolsep}{4pt}
-
-\begin{tabular}{@{}lccccccc@{}}
-\toprule
-\multirow{2}{*}{Stream} & \multicolumn{2}{c}{Accuracy} & \multicolumn{2}{c}{Macro-F1} & \multirow{2}{*}{Time (s)} & \multirow{2}{*}{Fallbacks} & \multirow{2}{*}{Instabilities} \\
-\cmidrule(lr){2-3} \cmidrule(lr){4-5}
-    & Final & Mean $\pm$ std
-    & Final & Mean $\pm$ std \\
-\midrule
-Sine
-	& \splitcell{0.691}{0.815}
-	& \splitcellflat[{1.8}]{$0.694 \pm 0.022$}{$0.816 \pm 0.036$}
-	& \splitcell{0.646}{0.805}
-	& \splitcellflat[{1.8}]{$0.657 \pm 0.039$}{$0.804 \pm 0.055$}
-	& \splitcell{179.7}{172.9}
-	& \splitcell{0}{0}
-	& \splitcell{0}{0} \\
-Bananas
-	& \splitcell{0.542}{0.627}
-	& \splitcellflat[{1.8}]{$0.534 \pm 0.029$}{$0.589 \pm 0.039$}
-	& \splitcell{0.462}{0.586}
-	& \splitcellflat[{1.8}]{$0.458 \pm 0.021$}{$0.510 \pm 0.060$}
-	& \splitcell{5.8}{5.6}
-	& \splitcell{0}{0}
-	& \splitcell{0}{0} \\
-Elec2
-	& \splitcell{0.598}{0.591}
-	& \splitcellflat[{1.8}]{$0.613 \pm 0.018$}{$0.614 \pm 0.020$}
-	& \splitcell{0.572}{0.575}
-	& \splitcellflat[{1.8}]{$0.560 \pm 0.018$}{$0.546 \pm 0.023$}
-	& \splitcell{26.6}{26.8}
-	& \splitcell{0}{0}
-	& \splitcell{0}{0} \\
-Agrawal
-	& \splitcell{0.632}{0.632}
-	& \splitcellflat[{1.8}]{$0.650 \pm 0.022$}{$0.650 \pm 0.022$}
-	& \splitcell{0.632}{0.631}
-	& \splitcellflat[{1.8}]{$0.492 \pm 0.101$}{$0.492 \pm 0.101$}
-	& \splitcell{90.6}{93.4}
-	& \splitcell{0}{0}
-	& \splitcell{0}{0} \\
-\bottomrule
-\end{tabular}
-\begin{tablenotes}[flushleft]
-\footnotesize
-\item[] Each cell reports \colorbox{bobblue!70}{\scriptsize Baseline} in the top-left triangle and \colorbox{boborange!70}{\scriptsize Proposed} in the bottom-right triangle.
-\end{tablenotes}
-\end{threeparttable}
+	\centering
+	\begin{threeparttable}
+		\caption{Prequential Predictive Performance and Processing Time}
+		\label{tab:predictive_performance}
+		\setlength{\tabcolsep}{5pt}
+		\footnotesize
+		
+		\begin{tabular}{@{}llccccc@{}}
+			\toprule
+			\multirow{2}{*}{Stream} &
+			\multirow{2}{*}{Model} &
+			\multicolumn{2}{c}{Accuracy} &
+			\multicolumn{2}{c}{Macro-F1} &
+			\multirow{2}{*}{Time (s)} \\
+			\cmidrule(lr){3-4}
+			\cmidrule(lr){5-6}
+			& & Final & Mean $\pm$ std
+			& Final & Mean $\pm$ std & \\
+			\midrule
+			
+			\multirow{2}{*}{Sine}
+			& Baseline
+			& 0.691 & $0.694 \pm 0.022$
+			& 0.646 & $0.657 \pm 0.039$
+			& 179.7 \\
+			& Proposed
+			& 0.815 & $0.816 \pm 0.036$
+			& 0.805 & $0.804 \pm 0.055$
+			& 172.9 \\
+			
+			\midrule
+			
+			\multirow{2}{*}{Bananas}
+			& Baseline
+			& 0.542 & $0.534 \pm 0.029$
+			& 0.462 & $0.458 \pm 0.021$
+			& 5.8 \\
+			& Proposed
+			& 0.627 & $0.589 \pm 0.039$
+			& 0.586 & $0.510 \pm 0.060$
+			& 5.6 \\
+			
+			\midrule
+			
+			\multirow{2}{*}{Elec2}
+			& Baseline
+			& 0.598 & $0.613 \pm 0.018$
+			& 0.572 & $0.560 \pm 0.018$
+			& 26.6 \\
+			& Proposed
+			& 0.591 & $0.614 \pm 0.020$
+			& 0.575 & $0.546 \pm 0.023$
+			& 26.8 \\
+			
+			\midrule
+			
+			\multirow{2}{*}{Agrawal}
+			& Baseline
+			& 0.632 & $0.650 \pm 0.022$
+			& 0.632 & $0.492 \pm 0.101$
+			& 90.6 \\
+			& Proposed
+			& 0.632 & $0.650 \pm 0.022$
+			& 0.632 & $0.492 \pm 0.101$
+			& 93.4 \\
+			
+			\bottomrule
+		\end{tabular}
+		
+		\begin{tablenotes}[flushleft]
+			\footnotesize
+			\item[] Mean $\pm$ std summarizes the cumulative prequential metric history over time within a single run.
+		\end{tablenotes}
+		
+	\end{threeparttable}
 \end{table*}
 
 \subsection{Structural and Complexity Analysis}
 % COURSE-GUIDE: Examples: rule count, active features, pruning/merge events, operator distribution, stability, memory/time.
-\autoref{tab:predictive_performance} also shows for each model and data stream its total processing time, followed by the total number of fallbacks and instabilities that were triggered.
+\autoref{tab:predictive_performance} also shows the total processing time for each model and data stream. Neither model produced any prediction fallbacks or numerical instabilities during the experiments.
 
 The number of rules each model made was identical. On Sine, for example, both variants grow to roughly 140 rules, well below the cap of 500 (\autoref{fig:sine_rule_sigma_heatmap}). This is expected rather than coincidental: as explained in \autoref{sec:motivation}, rule creation depends on $\sigma_g$ and not on $\sigma_r$, and the merge step never fires, so the rule base evolves identically for both variants. The proposed change therefore does not make the model more compact or more complex; it changes only how the existing rules respond and learn.
 
