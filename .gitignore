@@ -223,12 +223,14 @@ paper/IEEE_Paper/*
 !paper/IEEE_Paper/README_OVERLEAF.md
 !paper/IEEE_Paper/figures/
 !paper/IEEE_Paper/figures/**
+!paper/IEEE_Paper/main.pdf
 
 # M5 Proposal
 !paper/M5_proposal/
 paper/M5_proposal/*
 !paper/M5_proposal/m5_proposal.tex
 !paper/M5_proposal/references.bib
+!paper/M5_proposal/m5_proposal.pdf
 
 # Writing Guide
 !paper/Writing_Guide_Overleaf/
@@ -236,3 +238,12 @@ paper/Writing_Guide_Overleaf/*
 !paper/Writing_Guide_Overleaf/main.tex
 !paper/Writing_Guide_Overleaf/references.bib
 !paper/Writing_Guide_Overleaf/README_OVERLEAF.md
+!paper/Writing_Guide_Overleaf/Research_Paper_Writing_Guide.pdf
+
+# Powerpoint Presentation
+!paper/Powerpoint_Presentation/
+paper/Powerpoint_Presentation/*
+!paper/Powerpoint_Presentation/convert_pdf_to_pptx.py
+!paper/Powerpoint_Presentation/presentation.tex
+!paper/Powerpoint_Presentation/presentation.pdf
+!paper/Powerpoint_Presentation/presentation.pptx

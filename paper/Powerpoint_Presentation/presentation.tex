@@ -1,0 +1,429 @@
+\documentclass[aspectratio=169, 11pt]{beamer}
+
+% Theme
+\usetheme{Boadilla}
+\usecolortheme{spruce}
+\usefonttheme[onlymath]{serif}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\setbeamertemplate{blocks}[rounded][shadow=false]
+\setbeamercovered{invisible}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,bm,mathtools}
+\usepackage{booktabs,multirow,array}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{ragged2e}
+
+% Style
+\definecolor{sprucedark}{HTML}{13472F}
+\definecolor{sprucegreen}{HTML}{006633}
+\definecolor{midgray}{HTML}{62756B}
+\definecolor{pale}{HTML}{EEF5F1}
+\definecolor{sprucelight}{HTML}{DCE8E1}
+\definecolor{orange}{HTML}{C77B36}
+\setbeamercolor{normal text}{fg=black!87,bg=white}
+\setbeamercolor{structure}{fg=sprucegreen}
+\setbeamercolor{title}{fg=sprucedark}
+\setbeamercolor{frametitle}{fg=sprucedark,bg=sprucelight}
+\setbeamercolor{block title}{fg=sprucedark,bg=sprucelight}
+\setbeamercolor{block body}{fg=black!90,bg=pale}
+\setbeamercolor{block title alerted}{fg=sprucedark,bg=sprucelight!85!sprucegreen!15}
+\setbeamercolor{block body alerted}{fg=black!90,bg=sprucelight!70!white}
+\setbeamercolor{itemize item}{fg=sprucegreen}
+\setbeamercolor{itemize subitem}{fg=sprucegreen}
+\setbeamersize{text margin left=0.75cm,text margin right=0.75cm}
+\setbeamerfont{frametitle}{size=\large,series=\bfseries}
+\setbeamerfont{title}{size=\Large,series=\bfseries}
+\setbeamerfont{subtitle}{size=\normalsize}
+\setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{enumerate items}[default]
+\newcommand{\micronote}[1]{\par\vspace{2pt}{\fontsize{8.3}{10}\selectfont\color{midgray}#1}}
+\newcommand{\key}[1]{{\color{sprucegreen}\bfseries #1}}
+
+\title{Global or Local Dispersion?}
+\subtitle{Rule-specific radius updates in an evolving UnimNeuron classifier}
+\author{Louis Silva \quad Khadija Belhamra \quad Pedro Gomes}
+\institute{Data Stream Mining · NOVA Information Management School}
+\date{December 12, 2026}
+
+\begin{document}
+
+% ===== 01 =====
+\begin{frame}[plain]
+	\titlepage
+	\vfill
+	\begin{center}
+		{\color{sprucegreen}\rule{0.6\textwidth}{1.2pt}}\\[-1pt]
+		{\scriptsize T07 · Adaptive Rule Radius or Dispersion}
+	\end{center}
+\end{frame}
+
+% ===== 02 =====
+\begin{frame}{Research question and motivation}
+	\begin{block}{Research question}
+		Can each rule learn a more appropriate \key{local radius} instead of adapting towards the dispersion of the entire data stream?
+	\end{block}
+	\vspace{0.5em}
+	\begin{columns}[T,onlytextwidth]
+		\column{0.49\textwidth}
+		\textbf{Baseline}\par
+		\vspace{0.3em}
+		Each rule has its own $\sigma_r$, but updates move it towards the \emph{same global target} $\sigma_g$.
+		\vspace{0.65em}
+		\begin{tikzpicture}[x=1cm,y=1cm]
+			\fill[sprucedark!7,rounded corners=3pt] (0,0) rectangle (5.0,1.35);
+			\draw[sprucegreen,line width=1.5pt] (1.25,0.68) circle (.53);
+			\draw[sprucegreen,line width=1.5pt] (3.70,0.68) circle (.53);
+		\end{tikzpicture}
+		\column{0.49\textwidth}
+		\textbf{Proposed}\par
+		\vspace{0.3em}
+		A rule estimates the dispersion of the observations it incorporates, producing a \emph{rule-specific target} $\delta_r$.
+		\vspace{0.65em}
+		\begin{tikzpicture}[x=1cm,y=1cm]
+			\fill[sprucedark!7,rounded corners=3pt] (0,0) rectangle (5.0,1.35);
+			\draw[sprucegreen,line width=1.5pt] (1.25,0.68) circle (.29);
+			\draw[sprucegreen,line width=1.5pt] (3.70,0.68) circle (.63);
+		\end{tikzpicture}
+	\end{columns}
+	\micronote{Schematic comparison: the drawing illustrates possible radii, not measured rule geometry.}
+	% Speaker note: Clarify that individual sigma_r parameters exist in BOTH variants.
+\end{frame}
+
+% ===== 03 =====
+\begin{frame}{Why does the radius matter?}
+	\begin{columns}[T,onlytextwidth]
+		\column{0.62\textwidth}
+		\includegraphics[width=\linewidth]{assets/gaussian_radii.pdf}
+		\column{0.36\textwidth}
+		\vspace{0.25em}
+		\textbf{Gaussian membership}
+		\[
+		a_{r,j}(x_j) \coloneqq \exp\!\left(-\frac{(x_j-c_{r,j})^2}{2\sigma_r^2}\right)
+		\]
+		\vspace{0.2em}
+		\begin{itemize}\setlength{\itemsep}{0.45em}
+			\item Larger $\sigma_r$: broader activation
+			\item Smaller $\sigma_r$: more local activation
+			\item $\sigma_r$ also enters the safe-update distance condition: $d_r(\mathbf{x})\leq 3\sigma_r$
+		\end{itemize}
+	\end{columns}
+	\micronote{The Gaussian curves are illustrative, not fitted to one of the datasets.}
+\end{frame}
+
+% ===== 04 =====
+\begin{frame}{Baseline: a shared global dispersion target}
+	\begin{columns}[T,onlytextwidth]
+		\column{0.55\textwidth}
+		\textbf{Stream-wide running statistics}
+		\begin{align*}
+			\mu_g^{(t)} &\coloneqq
+			\begin{cases}
+				\mathbf{x}_t, & t=1,\\[2pt]
+				\dfrac{(t-1)\mu_g^{(t-1)} + \mathbf{x}_t}{t}, & t>1.
+			\end{cases} \\
+			Q_g^{(t)} &\coloneqq
+			\begin{cases}
+				\lVert \mathbf{x}_t \rVert_2^2, & t=1,\\[2pt]
+				\dfrac{(t-1)Q_g^{(t-1)} + \lVert \mathbf{x}_t \rVert_2^2}{t}, & t>1.
+			\end{cases}
+		\end{align*}
+		\textbf{Global dispersion}
+		\[
+		\sigma_g^{(t)} \coloneqq \frac12\sqrt{\max\!\left\{2\bigl(Q_g^{(t)}-\|\bm\mu_g^{(t)}\|^2\bigr),\,10^{-12}\right\}}
+		\]
+		\column{0.43\textwidth}
+		\begin{block}{Radius update for each updated rule}
+			\[
+			\boxed{\sigma_r^{(t)} \coloneqq 0.8\sigma_r^{(t-1)}+0.2\sigma_g^{(t)}}
+			\]
+		\end{block}
+		\begin{itemize}\setlength{\itemsep}{0.55em}
+			\item Same target for all rules
+			\item The first rule starts with $\sigma_1=1$
+		\end{itemize}
+	\end{columns}
+	\vspace{2em}
+	\micronote{Source: UnimNeuron Safe baseline implementation.}
+\end{frame}
+
+% ===== 05 =====
+\begin{frame}{Proposed extension: each rule tracks local variability}
+	\begin{columns}[T,onlytextwidth]
+		\column{0.56\textwidth}
+		\textbf{Extra statistic:} $Q_r$ stores the running mean squared norm for observations incorporated into rule $r$.
+		
+		\[
+		Q_r^{(t)} \coloneqq
+		\begin{cases}
+			\lVert \mathbf{x}_t \rVert_2^2, & n_r^{(t)} = 1,\\[2pt]
+			\dfrac{n_r^{(t-1)}Q_r^{(t-1)} + \lVert \mathbf{x}_t \rVert_2^2}{n_r^{(t)}}, & n_r^{(t)} > 1.
+		\end{cases}
+		\]
+		
+		\textbf{Local dispersion target}
+		
+		\[
+		\delta_r^{(t)} \coloneqq \sqrt{\frac{\max\{Q_r^{(t)}-\|\mathbf{c}_r^{(t)}\|^2,0\}}{2}}
+		\]
+		
+		\column{0.42\textwidth}
+		\begin{block}{New radius update}
+			\[
+			\boxed{\begin{aligned}
+					\sigma_r^{(t)} \coloneqq {}&0.8\sigma_r^{(t-1)}\\
+					&+0.2\max\{\delta_r^{(t)},10^{-3}\}
+			\end{aligned}}
+			\]
+		\end{block}
+		\begin{itemize}\setlength{\itemsep}{0.55em}
+			\item Local target when $n_r\geq n_{\min}=5$
+			\item Otherwise, retain global update
+			\item One additional scalar per rule
+		\end{itemize}
+	\end{columns}
+	% Speaker note: Distinguish sigma_r (smoothed radius) from delta_r (target).
+\end{frame}
+
+% ===== 06 =====
+\begin{frame}{What changed and what stays fixed?}
+	\vspace{0.3em}
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{0.48\textwidth}
+			\begin{block}{Changed}
+				\begin{itemize}
+					\item Radius update target: global $\sigma_g \rightarrow$ local $\delta_r$
+					\item One new state value $Q_r$ per rule
+					\item Minimum local-support threshold $n_{\min}=5$
+				\end{itemize}
+			\end{block}
+		\end{column}
+		
+		\hspace{0.02\textwidth}
+		
+		\begin{column}{0.48\textwidth}
+			\begin{block}{Unchanged}
+				\begin{itemize}
+					\item Rule-creation criterion and global dispersion
+					\item Gaussian membership and UnimNeuron aggregation
+					\item Consequent-update mechanism
+					\item Smoothing coefficients $0.8/0.2$
+				\end{itemize}
+			\end{block}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+% ===== 07 =====
+\begin{frame}{Evaluation protocol and data streams}
+	\begin{columns}[T,onlytextwidth]
+		\column{0.41\textwidth}
+		\textbf{Prequential evaluation}\par\vspace{0.5em}
+		\begin{tikzpicture}[node distance=.20cm, every node/.style={align=center}]
+			\tikzset{flow/.style={draw=sprucedark!45,fill=pale,rounded corners=2pt,text width=3.65cm,minimum height=.54cm,font=\small}}
+			\node[flow] (a) {Normalise $\mathbf{x}_t$ using past extrema};
+			\node[flow,below=of a] (b) {Predict $\hat y_t$};
+			\node[flow,below=of b] (c) {Score prediction against $y_t$};
+			\node[flow,below=of c] (d) {Train on $(\mathbf{x}_t,y_t)$};
+			\draw[-{Stealth[length=2mm]},sprucegreen,thick] (a)--(b);
+			\draw[-{Stealth[length=2mm]},sprucegreen,thick] (b)--(c);
+			\draw[-{Stealth[length=2mm]},sprucegreen,thick] (c)--(d);
+		\end{tikzpicture}
+		\vspace{0.4em}
+		\scriptsize \\ Update scaling extrema \emph{after} transforming the observation. No warm-up period.
+		\column{0.57\textwidth}
+		\textbf{Four evaluated streams}\par\vspace{0.5em}
+		\begin{tabular}{@{}lrrrl@{}}
+			\toprule
+			\textbf{Stream}&\textbf{$N$}&\textbf{$d$}&\textbf{Cls.}&\textbf{Type}\\\midrule
+			Sine & 40,000 & 2 & 2 & synthetic\\
+			Bananas & 5,000 & 2 & 2 & artificial\\
+			Elec2 & 10,000 & 8 & 2 & real\\
+			Agrawal & 20,000 & 9 & 2 & synthetic drift\\
+			\bottomrule
+		\end{tabular}
+		\vspace{0.55em}
+		\begin{itemize}\setlength{\itemsep}{0.45em}
+			\item Both models see the same observations in the same order.
+			\item Agrawal: concept transition centred at $t=10{,}000$; width $1{,}000$.
+		\end{itemize}
+	\end{columns}
+\end{frame}
+
+% ===== 08 =====
+\begin{frame}{Predictive results: improvements depend on the stream}
+	\vspace{-0.2em}
+	\centering
+	\includegraphics[width=0.96\textwidth,height=0.74\textheight,keepaspectratio]{assets/final_metrics.pdf}
+	\vspace{-0.2em}
+	\begin{center}
+		\textbf{Sine:} $+12.4$ pp accuracy, $+15.9$ pp macro-F1 \quad
+		\textbf{Bananas:} $+8.5$ pp, $+12.4$ pp
+	\end{center}
+\end{frame}
+
+% ===== 09 =====
+\begin{frame}{How did the rule radii evolve on Sine?}
+	\vspace{-0.3em}
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{0.47\textwidth}
+			\centering
+			\includegraphics[width=\linewidth]{assets/sigma_global.png}
+			{\small \textbf{\textcolor{sprucegreen}{Baseline:}} radii are driven towards a shared value.}
+		\end{column}
+		
+		\hspace{0.04\textwidth}
+		
+		\begin{column}{0.47\textwidth}
+			\centering
+			\includegraphics[width=\linewidth]{assets/sigma_local.png}
+			{\small \textbf{\textcolor{sprucegreen}{Proposed:}} radii become heterogeneous, often smaller.}
+		\end{column}
+	\end{columns}
+	
+	\vspace{0.8em}
+	
+	{\footnotesize\color{gray}
+		Black means the rule does not yet exist or no longer exists. Panel colours follow the same scale as in the source figure; darker purple indicates smaller $\sigma_r$, and yellow indicates larger $\sigma_r$.
+	}
+\end{frame}
+
+% ===== 10 =====
+\begin{frame}{Structure, resource cost, and stability}
+\begin{columns}[T,onlytextwidth]
+	\begin{column}{0.54\textwidth}
+		\begin{block}{Rule evolution}
+			\begin{itemize}
+				\item Identical rule-count trajectories for both variants on the evaluated streams
+				\item On Sine: approximately 140 rules, below the cap of 500
+				\item Reason: rule creation uses $\sigma_g$, not $\sigma_r$; merging never becomes eligible
+			\end{itemize}
+		\end{block}
+	\end{column}
+	
+	\hspace{0.06\textwidth}
+	
+	\begin{column}{0.34\textwidth}
+		\centering
+		{\large\bfseries Processing time (s)}
+		
+		\vspace{0.4em}
+		
+		\begin{tabular}{lcc}
+			\toprule
+			& Baseline & Local \\
+			\midrule
+			Sine     & 179.7 & 172.9 \\
+			Bananas  & 5.8   & 5.6   \\
+			Elec2    & 26.6  & 26.8  \\
+			Agrawal  & 90.6  & 93.4  \\
+			\bottomrule
+		\end{tabular}
+	\end{column}
+\end{columns}
+\end{frame}
+
+% ===== 11 =====
+\begin{frame}{What do the different outcomes suggest?}
+	\begin{columns}[T,onlytextwidth]
+		\column{0.46\textwidth}
+		\textbf{What we measured}\par\vspace{0.25em}
+		\begin{itemize}\setlength{\itemsep}{0.75em}
+			\item Clear accuracy and macro-F1 gains on Sine and Bananas
+			\item Mixed or negligible predictive change on Elec2
+			\item No reported predictive difference on Agrawal
+			\item Narrower, more varied rule radii on Sine
+		\end{itemize}
+		\column{0.52\textwidth}
+		\begin{block}{Possible mechanisms (not isolated experimentally)}
+			\begin{itemize}\setlength{\itemsep}{0.45em}
+				\item Local radii may concentrate rule activation near curved boundaries.
+				\item A single scalar radius may be less effective across heterogeneous features.
+				\item Cumulative $Q_r$ statistics may become stale after drift.
+			\end{itemize}
+		\end{block}
+	\end{columns}
+	\vspace{0.6em}
+	\micronote{Class-wise errors, actual rule firing frequencies, and AND/OR/COMP regime frequencies were not measured.}
+\end{frame}
+
+% ===== 12 =====
+\begin{frame}{Limitations and next experiments}
+	\begin{columns}[T,onlytextwidth]
+		\column{0.49\textwidth}
+		\textbf{Current limitations}\par\vspace{0.3em}
+		\begin{itemize}\setlength{\itemsep}{0.70em}
+			\item Four streams; one run per stream
+			\item No strong inferential conclusions across datasets
+			\item One value of $n_{\min}=5$
+			\item Drift recovery not analysed separately
+			\item Merge branch not exercised
+		\end{itemize}
+		\column{0.49\textwidth}
+		\textbf{Next steps}\par\vspace{0.3em}
+		\begin{itemize}\setlength{\itemsep}{0.70em}
+			\item Multiple seeds for synthetic streams
+			\item $n_{\min}$ sensitivity study
+			\item Per-feature local radii
+			\item Forgetting/fading statistics for drift
+			\item Investigate class-wise predictions and firing rates
+		\end{itemize}
+	\end{columns}
+\end{frame}
+
+% ===== 13 =====
+\begin{frame}{Conclusion}
+	\vspace{0.1em}
+	\begin{block}{Answer to the research question}
+		Rule-specific dispersion \key{can improve predictive performance}, but the benefit is \key{stream-dependent}, not universal.
+	\end{block}
+	\vspace{0.7em}
+	\begin{enumerate}\setlength{\itemsep}{0.7em}
+		\item Local radii improved final accuracy and macro-F1 on \textbf{Sine} and \textbf{Bananas}.
+		\item Rule counts remained identical while rule-radius trajectories differed.
+		\item \textbf{Elec2 and Agrawal} did not show comparable predictive gains.
+	\end{enumerate}
+	\vspace{0.5em}
+	\centering\color{sprucedark}\large The value of local adaptation depends on the stream and model mechanisms.
+\end{frame}
+
+\appendix
+% ===== A1 =====
+\begin{frame}{Exact method}
+	\begin{align*}
+		Q_r^{(t)}&=\begin{cases}\|\mathbf{x}_t\|_2^2,&n_r^{(t)}=1,\\
+			\dfrac{n_r^{(t-1)}Q_r^{(t-1)}+\|\mathbf{x}_t\|_2^2}{n_r^{(t)}},&n_r^{(t)}>1,\end{cases}\\[3pt]
+		\delta_r^{(t)}&=\sqrt{\dfrac{\max\{Q_r^{(t)}-\|\mathbf c_r^{(t)}\|^2,0\}}{2}},\\[3pt]
+		\sigma_r^{(t)}&=\begin{cases}
+			0.8\sigma_r^{(t-1)}+0.2\sigma_g^{(t)},&n_r^{(t)}<5,\\
+			0.8\sigma_r^{(t-1)}+0.2\max\{\delta_r^{(t)},10^{-3}\},&n_r^{(t)}\ge5.
+		\end{cases}
+	\end{align*}
+	\micronote{Updates apply when an observation is incorporated into the rule. The first rule has an initial radius of 1.0.}
+\end{frame}
+
+% ===== A2 =====
+\begin{frame}{Numerical results from the paper}
+	\centering
+	\begin{tabular}{@{}llrrrr@{}}
+		\toprule
+		Stream & Model & Final Acc. & Final F1 & Mean Acc. & Mean F1\\\midrule
+		\multirow{2}{*}{Sine} & Base & .691&.646&.694&.657\\
+		& Local & .815&.805&.816&.804\\\addlinespace[2pt]
+		\multirow{2}{*}{Bananas} & Base & .542&.462&.534&.458\\
+		& Local & .627&.586&.589&.510\\\addlinespace[2pt]
+		\multirow{2}{*}{Elec2} & Base & .598&.572&.613&.560\\
+		& Local & .591&.575&.614&.546\\\addlinespace[2pt]
+		\multirow{2}{*}{Agrawal} & Base & .632&.632&.650&.492\\
+		& Local & .632&.632&.650&.492\\\bottomrule
+	\end{tabular}
+	\vspace{0.7em}
+	\micronote{Mean values summarize within-run cumulative metric histories, not repeated-run uncertainty.}
+\end{frame}
+
+\end{document}
