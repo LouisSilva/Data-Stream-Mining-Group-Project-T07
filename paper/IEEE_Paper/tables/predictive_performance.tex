@@ -1,0 +1,36 @@
+\begin{table*}[t]
+\centering
+\begin{threeparttable}
+\caption{Prequential Predictive Performance and Processing Time}
+\label{tab:predictive_performance}
+\setlength{\tabcolsep}{5pt}
+\footnotesize
+
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+\multirow{2}{*}{Stream} & \multirow{2}{*}{Model} & \multicolumn{2}{c}{Accuracy} & \multicolumn{2}{c}{Macro-F1} & \multirow{2}{*}{Time (s)} \\
+\cmidrule(lr){3-4}
+\cmidrule(lr){5-6}
+& & Final & Mean $\pm$ std & Final & Mean $\pm$ std & \\
+\midrule
+\multirow{2}{*}{Sine} & Baseline & 0.691 & $0.694 \pm 0.022$ & 0.646 & $0.657 \pm 0.039$ & 189.5 \\
+& Proposed & 0.815 & $0.816 \pm 0.036$ & 0.805 & $0.804 \pm 0.055$ & 193.3 \\
+\midrule
+\multirow{2}{*}{Bananas} & Baseline & 0.542 & $0.534 \pm 0.029$ & 0.462 & $0.458 \pm 0.021$ & 6.2 \\
+& Proposed & 0.627 & $0.589 \pm 0.039$ & 0.586 & $0.510 \pm 0.060$ & 6.3 \\
+\midrule
+\multirow{2}{*}{Elec2} & Baseline & 0.598 & $0.613 \pm 0.018$ & 0.572 & $0.560 \pm 0.018$ & 28.3 \\
+& Proposed & 0.591 & $0.614 \pm 0.020$ & 0.575 & $0.546 \pm 0.023$ & 29.6 \\
+\midrule
+\multirow{2}{*}{Agrawal} & Baseline & 0.632 & $0.650 \pm 0.022$ & 0.632 & $0.493 \pm 0.102$ & 92.3 \\
+& Proposed & 0.632 & $0.650 \pm 0.022$ & 0.631 & $0.492 \pm 0.101$ & 93.5 \\
+\bottomrule
+\end{tabular}
+
+\begin{tablenotes}[flushleft]
+\footnotesize
+\item[] Mean $\pm$ std summarizes the cumulative prequential metric history over time within a single run.
+\end{tablenotes}
+
+\end{threeparttable}
+\end{table*}

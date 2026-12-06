@@ -58,14 +58,14 @@ python -m experiments.exp_sota_comparison
 import os
 import time
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Tuple
 
 import numpy as np
 from tqdm.auto import tqdm
 
 from experiments.utils.datasets import load_stream_to_numpy, online_min_max_scale
 from experiments.utils.metrics import compute_metric_histories, Metric
-from experiments.utils.latex import build_sota_latex_table, build_stats_tables, export_rules_latex, build_sota_predictive_performance_latex_table
+from experiments.utils.latex import build_stats_tables, export_rules_latex, build_sota_predictive_performance_latex_table, build_hyperparameters_latex_table, build_selected_data_streams_latex_table
 from experiments.utils.plotting import plot_all_models_metric, plot_all_models_rules, plot_all_models_sigma_heatmap
 from experiments.utils.evaluation import SafeEFSWrapper, prequential_nf_generic, prequential_efs
 from experiments.experiment_runner import ExperimentRunner
@@ -86,6 +86,7 @@ class ModelComparisonExperimentRunner(ExperimentRunner):
         print(self)
 
         summary_rows: List[Dict[str, Any]] = []
+        dataset_summaries: List[Tuple[str, int, int, int]] = []
         metric_means_for_stats: Dict[Metric, List[List[float]]] = {
             metric: [] for metric in self.metrics_to_use
         }
@@ -99,6 +100,8 @@ class ModelComparisonExperimentRunner(ExperimentRunner):
             n_samples, n_features = X_raw.shape
             n_classes = len(np.unique(y))
             X = online_min_max_scale(X_raw)
+
+            dataset_summaries.append((dataset_name, n_samples, n_features, n_classes))
             
             dataset_outdir = os.path.join(self.experiment_config["base_outdir"], dataset_name)
             os.makedirs(dataset_outdir, exist_ok=True)
@@ -209,12 +212,24 @@ class ModelComparisonExperimentRunner(ExperimentRunner):
                     for model_name in self.models_to_compare
                 ])
 
-        tex_path = os.path.join(self.experiment_config["base_outdir"], "exp_stream_summary.tex")
-        build_sota_latex_table(summary_rows, tex_path, self.metrics_to_use)
-        print(f"\nLaTeX summary table saved to: {tex_path}")
+        outdir = self.experiment_config["base_outdir"]
 
-        tex_path = os.path.join(self.experiment_config["base_outdir"], "exp_predictive_performance.tex")
-        build_sota_predictive_performance_latex_table(summary_rows, tex_path, self.metrics_to_use)
+        # 1. Predictive performance
+        predictive_path = os.path.join(outdir, "predictive_performance.tex")
+        build_sota_predictive_performance_latex_table(summary_rows, predictive_path, self.metrics_to_use)
+
+        # 2. Model hyperparameters
+        hyperparameters_path = os.path.join(outdir, "hyperparameters.tex")
+        build_hyperparameters_latex_table(self.config,hyperparameters_path)
+
+        # 3. Dataset summary
+        datasets_path = os.path.join(outdir, "selected_data_streams.tex")
+        build_selected_data_streams_latex_table(dataset_summaries, datasets_path)
+
+        print("\nGenerated LaTeX tables:")
+        print(f"  {predictive_path}")
+        print(f"  {hyperparameters_path}")
+        print(f"  {datasets_path}")
 
         if len(self.datasets_to_compare) >= 2 and len(self.models_to_compare) >= 3:
             for metric in self.metrics_to_use:

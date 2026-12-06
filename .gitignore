@@ -223,6 +223,8 @@ paper/IEEE_Paper/*
 !paper/IEEE_Paper/README_OVERLEAF.md
 !paper/IEEE_Paper/figures/
 !paper/IEEE_Paper/figures/**
+!paper/IEEE_Paper/tables/
+!paper/IEEE_Paper/tables/*.tex
 !paper/IEEE_Paper/main.pdf
 
 # M5 Proposal

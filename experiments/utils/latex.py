@@ -37,134 +37,205 @@ def _topk_indices_by_weight(w: np.ndarray, k: int = 5) -> List[int]:
     return list(np.argsort(-w)[:k])
 
 
-def build_sota_latex_table(rows: List[Dict[str, Any]], outpath: str, metrics: List[Metric]):
-    """Create columns only for the configured metrics."""
-    metric_columns = []
-    for metric in metrics:
-        metric_columns.extend([
-            (f"{metric.label}$_{{final}}$", f"{metric.suffix}_final"),
-            (f"{metric.label}$_{{mean}}$", f"{metric.suffix}_mean"),
-        ])
-
-    header_labels = ["Mode", "Dataset", "Model", "$N$"]
-    header_labels += [name for name, _ in metric_columns]
-    header_labels += ["$N_{\\mathrm{rules}}^{final}$", "Time [s]", "Fallbacks", "Instabilities"]
-    colspec = "l" * 3 + "c" * (len(header_labels) - 3)
-    lines = [
-        r"\begin{table}[t]",
-        r"\centering",
-        r"\small",
-        r"\caption{Prequential metrics and rule growth on real and synthetic data streams.}",
-        rf"\begin{{tabular}}{{{colspec}}} \toprule",
-        " & ".join(header_labels) + r" \\ \midrule",
-    ]
-
-    for row in sorted(rows, key=lambda row: (row["mode"], row["dataset"], row["model"])):
-        entries = [
-            _latex_escape(row["mode"]), _latex_escape(row["dataset"]),
-            _latex_escape(row["model"]), str(int(row["N"])),
-        ]
-        
-        entries += [f"{row[key]:.3f}" for _, key in metric_columns]
-        entries += [
-            str(int(row["n_rules_final"])), f"{row['time_s']:.1f}",
-            str(int(row["pred_fallbacks"])), str(int(row["P_instabilities"])),
-        ]
-        
-        lines.append(" & ".join(entries) + r" \\")
-
-    lines += [r"\bottomrule", r"\end{tabular}", r"\end{table}"]
-    with open(outpath, "w", encoding="utf-8") as file:
-        file.write("\n".join(lines))
-
-
 def build_sota_predictive_performance_latex_table(
     rows: List[Dict[str, Any]],
     outpath: str,
     metrics: List[Metric],
-):
-    """Generate LaTeX splitcell rows comparing baseline and proposed models."""
+) -> None:
+    """Generate the complete IEEE predictive-performance table."""
 
-    datasets = ["Sine_synth", "Bananas_real", "Elec2_real", "ConceptDrift_Agrawal"]
+    metric_names = {metric.suffix for metric in metrics}
+    if not {"acc", "macro_f1"}.issubset(metric_names):
+        raise ValueError("The predictive-performance table requires Accuracy and Macro-F1.")
 
-    baseline_model = "ENF_Unim_Safe"
-    proposed_model = "ENF_Unim_Safe_Local"
+    dataset_labels = {
+        "Sine_synth": "Sine",
+        "Bananas_real": "Bananas",
+        "Elec2_real": "Elec2",
+        "ConceptDrift_Agrawal": "Agrawal",
+    }
 
-    def get_result(dataset: str, model: str):
-        print(dataset)
-        print(rows)
-        matches = [
-            row for row in rows
-            if row["dataset"].lower() == dataset.lower()
-            and row["model"] == model
-        ]
+    results = {
+        (row["dataset"], row["model"]): row
+        for row in rows
+    }
 
-        return matches[0]
+    available_datasets = {row["dataset"] for row in rows}
 
-    def splitcell(top: str, bottom: str) -> str:
-        return rf"\splitcell{{{top}}}{{{bottom}}}"
+    def format_values(row: Dict[str, Any]) -> str:
+        return (
+            f"{row['acc_final']:.3f} & "
+            rf"${row['acc_mean']:.3f} \pm {row['acc_std']:.3f}$ & "
+            f"{row['macro_f1_final']:.3f} & "
+            rf"${row['macro_f1_mean']:.3f} \pm {row['macro_f1_std']:.3f}$ & "
+            f"{row['time_s']:.1f}"
+        )
 
-    def splitcellflat(top: str, bottom: str, width: int = None) -> str:
-        if width is None:
-            return rf"\splitcellflat{{{top}}}{{{bottom}}}"
-        else:
-            return rf"\splitcellflat[{{{width}}}]{{{top}}}{{{bottom}}}"
+    lines = [
+        r"\begin{table*}[t]",
+        r"\centering",
+        r"\begin{threeparttable}",
+        r"\caption{Prequential Predictive Performance and Processing Time}",
+        r"\label{tab:predictive_performance}",
+        r"\setlength{\tabcolsep}{5pt}",
+        r"\footnotesize",
+        "",
+        r"\begin{tabular}{@{}llccccc@{}}",
+        r"\toprule",
+        (
+            r"\multirow{2}{*}{Stream} & "
+            r"\multirow{2}{*}{Model} & "
+            r"\multicolumn{2}{c}{Accuracy} & "
+            r"\multicolumn{2}{c}{Macro-F1} & "
+            r"\multirow{2}{*}{Time (s)} \\"
+        ),
+        r"\cmidrule(lr){3-4}",
+        r"\cmidrule(lr){5-6}",
+        r"& & Final & Mean $\pm$ std & Final & Mean $\pm$ std & \\",
+        r"\midrule",
+    ]
 
-    def format_final(row, metric):
-        return f"{row[f'{metric.suffix}_final']:.3f}"
+    n_displayed = 0
 
-    def format_mean_std(row, metric):
-        mean = row[f"{metric.suffix}_mean"]
-        std = row[f"{metric.suffix}_std"]
+    for dataset_name, display_name in dataset_labels.items():
+        if dataset_name not in available_datasets:
+            continue
 
-        return rf"${mean:.3f} \pm {std:.3f}$"
+        try:
+            baseline = results[(dataset_name, "ENF_Unim_Safe")]
+            proposed = results[(dataset_name, "ENF_Unim_Safe_Local")]
+        except KeyError as exc:
+            raise ValueError(
+                f"Missing baseline or proposed results for {dataset_name}"
+            ) from exc
 
-    lines = []
+        if n_displayed > 0:
+            lines.append(r"\midrule")
 
-    for dataset in datasets:
-        baseline = get_result(dataset, baseline_model)
-        proposed = get_result(dataset, proposed_model)
+        lines.append(
+            rf"\multirow{{2}}{{*}}{{{display_name}}} & "
+            rf"Baseline & {format_values(baseline)} \\"
+        )
+        lines.append(rf"& Proposed & {format_values(proposed)} \\")
 
-        entries = [_latex_escape(dataset)]
+        n_displayed += 1
 
-        for metric in metrics:
-            # Final
-            entries.append(
-                splitcell(
-                    format_final(baseline, metric),
-                    format_final(proposed, metric),
-            ))
+    if n_displayed == 0:
+        raise ValueError("No matching datasets found for the table.")
 
-            # Mean ± standard deviation
-            entries.append(
-                splitcellflat(
-                    format_mean_std(baseline, metric),
-                    format_mean_std(proposed, metric),
-                    1.8
-            ))
+    lines.extend([
+        r"\bottomrule",
+        r"\end{tabular}",
+        "",
+        r"\begin{tablenotes}[flushleft]",
+        r"\footnotesize",
+        (
+            r"\item[] Mean $\pm$ std summarizes the cumulative "
+            r"prequential metric history over time within a single run."
+        ),
+        r"\end{tablenotes}",
+        "",
+        r"\end{threeparttable}",
+        r"\end{table*}",
+    ])
 
-        # Execution time
-        entries.append(
-            splitcell(
-                f"{baseline['time_s']:.1f}",
-                f"{proposed['time_s']:.1f}",
-        ))
+    with open(outpath, "w", encoding="utf-8") as file:
+        file.write("\n".join(lines) + "\n")
 
-        entries.append(
-            splitcell(
-                f"{baseline['pred_fallbacks']}",
-                f"{proposed['pred_fallbacks']}",
-        ))
 
-        entries.append(
-            splitcell(
-                f"{baseline['P_instabilities']}",
-                f"{proposed['P_instabilities']}",
-        ))
+def build_hyperparameters_latex_table(
+    config: Dict[str, Any],
+    outpath: str,
+) -> None:
+    """Generate the IEEE hyperparameter table from the YAML config."""
 
-        lines.append("\n    & ".join(entries) + r" \\")
+    baseline = config["models"]["ENF_Unim_Safe"]["parameters"]
+    proposed = config["models"]["ENF_Unim_Safe_Local"]["parameters"]
 
-    lines.append(r"\bottomrule")
+    common_parameters = [
+        ("Max rules", "max_rules"),
+        (r"$\tau_{\mathrm{merge}}$", "tau_merge"),
+        ("Minimum activation for update", "act_min_update"),
+        ("Safe distance factor", "dist_safe_factor"),
+        ("Class-count forgetting factor", "forget_counts"),
+    ]
+
+    lines = [
+        r"\begin{table}[htbp]",
+        r"\caption{Hyperparameter Table}",
+        r"\centering",
+        r"\begin{tabular}{ll}",
+        r"\toprule",
+        r"Parameter & Value \\",
+        r"\midrule",
+    ]
+
+    for label, key in common_parameters:
+        baseline_value = baseline[key]
+        proposed_value = proposed[key]
+
+        if baseline_value != proposed_value:
+            raise ValueError(
+                f"Shared parameter '{key}' differs between the models."
+            )
+
+        lines.append(rf"{label} & {baseline_value} \\")
+
+    lines.append(
+        rf"$n_{{\mathrm{{min}}}}$ (local only) & {proposed['n_min']} \\"
+    )
+
+    lines.extend([
+        r"\bottomrule",
+        r"\end{tabular}",
+        r"\label{tab:hyperparameters}",
+        r"\end{table}",
+    ])
+
+    with open(outpath, "w", encoding="utf-8") as file:
+        file.write("\n".join(lines) + "\n")
+
+
+def build_selected_data_streams_latex_table(
+    dataset_summaries: List[Tuple[str, int, int, int]],
+    outpath: str,
+) -> None:
+    """Generate an IEEE table describing the evaluated data streams."""
+
+    dataset_labels = {
+        "Sine_synth": "Sine",
+        "Bananas_real": "Bananas",
+        "Elec2_real": "Elec2",
+        "ConceptDrift_Agrawal": "Agrawal (concept drift)",
+    }
+
+    lines = [
+        r"\begin{table}[htbp]",
+        r"\caption{Summary of selected data streams.}",
+        r"\centering",
+        r"\begin{tabular}{lrrr}",
+        r"\toprule",
+        r"Stream & Samples & Features & Classes \\",
+        r"\midrule",
+    ]
+
+    for dataset_name, n_samples, n_features, n_classes in dataset_summaries:
+        display_name = dataset_labels.get(
+            dataset_name,
+            dataset_name.replace("_", " "),
+        )
+
+        lines.append(
+            rf"{_latex_escape(display_name)} & "
+            rf"{n_samples:,} & {n_features} & {n_classes} \\"
+        )
+
+    lines.extend([
+        r"\bottomrule",
+        r"\end{tabular}",
+        r"\label{tab:selected_data_streams}",
+        r"\end{table}",
+    ])
 
     with open(outpath, "w", encoding="utf-8") as file:
         file.write("\n".join(lines) + "\n")
