@@ -72,7 +72,6 @@ class ExperimentRunner(ABC):
             "n_rules_final": int(result["n_rules_final"]),
             "time_s": float(result["time_s"]),
             "pred_fallbacks": int(result["pred_fallbacks"]),
-            "P_instabilities": int(result["P_instabilities"]),
         }
         
         for metric in self.metrics_to_use:

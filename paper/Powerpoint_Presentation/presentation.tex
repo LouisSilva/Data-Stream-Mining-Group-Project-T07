@@ -47,8 +47,8 @@
 
 \title{Global or Local Dispersion?}
 \subtitle{Rule-specific radius updates in an evolving UnimNeuron classifier}
-\author{Louis Silva \quad Khadija Belhamra \quad Pedro Gomes}
-\institute{Data Stream Mining · NOVA Information Management School}
+\author{Louis Silva  ·  Khadija Belhamra  ·  Pedro Gomes}
+\institute{T07 - Adaptive Rule Radius or Dispersion}
 \date{December 12, 2026}
 
 \begin{document}
@@ -59,7 +59,7 @@
 	\vfill
 	\begin{center}
 		{\color{sprucegreen}\rule{0.6\textwidth}{1.2pt}}\\[-1pt]
-		{\scriptsize T07 · Adaptive Rule Radius or Dispersion}
+		{\scriptsize Data Stream Mining · NOVA Information Management School}
 	\end{center}
 \end{frame}
 
@@ -99,7 +99,7 @@
 \begin{frame}{Why does the radius matter?}
 	\begin{columns}[T,onlytextwidth]
 		\column{0.62\textwidth}
-		\includegraphics[width=\linewidth]{assets/gaussian_radii.pdf}
+		%\includegraphics[width=\linewidth]{assets/gaussian_radii.pdf}
 		\column{0.36\textwidth}
 		\vspace{0.25em}
 		\textbf{Gaussian membership}
@@ -156,38 +156,43 @@
 \begin{frame}{Proposed extension: each rule tracks local variability}
 	\begin{columns}[T,onlytextwidth]
 		\column{0.56\textwidth}
+		
 		\textbf{Extra statistic:} $Q_r$ stores the running mean squared norm for observations incorporated into rule $r$.
 		
-		\[
-		Q_r^{(t)} \coloneqq
-		\begin{cases}
-			\lVert \mathbf{x}_t \rVert_2^2, & n_r^{(t)} = 1,\\[2pt]
-			\dfrac{n_r^{(t-1)}Q_r^{(t-1)} + \lVert \mathbf{x}_t \rVert_2^2}{n_r^{(t)}}, & n_r^{(t)} > 1.
-		\end{cases}
-		\]
-		
-		\textbf{Local dispersion target}
-		
-		\[
-		\delta_r^{(t)} \coloneqq \sqrt{\frac{\max\{Q_r^{(t)}-\|\mathbf{c}_r^{(t)}\|^2,0\}}{2}}
-		\]
+		\begin{align*}
+			Q_r^{(t)} &\coloneqq
+			\begin{cases}
+				\lVert \mathbf{x}_t \rVert_2^2,
+				& n_r^{(t)} = 1,\\[2pt]
+				\dfrac{n_r^{(t-1)}Q_r^{(t-1)}
+					+ \lVert \mathbf{x}_t \rVert_2^2}{n_r^{(t)}},
+				& n_r^{(t)} > 1.
+			\end{cases} \\
+			\intertext{\textbf{Local dispersion target}}
+			\delta_r^{(t)} &\coloneqq \sqrt{\frac{\max \left\{Q_r^{(t)} - \|\mathbf{c}_r^{(t)}\|^2, 0 \right\}}{2}}
+		\end{align*}
 		
 		\column{0.42\textwidth}
 		\begin{block}{New radius update}
 			\[
-			\boxed{\begin{aligned}
-					\sigma_r^{(t)} \coloneqq {}&0.8\sigma_r^{(t-1)}\\
-					&+0.2\max\{\delta_r^{(t)},10^{-3}\}
-			\end{aligned}}
+			\boxed{
+				\begin{aligned}
+					\sigma_r^{(t)} \coloneqq {}&
+					0.8\sigma_r^{(t-1)}\\
+					&+0.2\max \left\{\delta_r^{(t)}, 10^{-3} \right\}
+				\end{aligned}
+			}
 			\]
 		\end{block}
-		\begin{itemize}\setlength{\itemsep}{0.55em}
+		
+		\begin{itemize}
+			\setlength{\itemsep}{0.55em}
 			\item Local target when $n_r\geq n_{\min}=5$
 			\item Otherwise, retain global update
 			\item One additional scalar per rule
 		\end{itemize}
+		
 	\end{columns}
-	% Speaker note: Distinguish sigma_r (smoothed radius) from delta_r (target).
 \end{frame}
 
 % ===== 06 =====
@@ -257,41 +262,125 @@
 
 % ===== 08 =====
 \begin{frame}{Predictive results: improvements depend on the stream}
-	\vspace{-0.2em}
+	
 	\centering
-	\includegraphics[width=0.96\textwidth,height=0.74\textheight,keepaspectratio]{assets/final_metrics.pdf}
-	\vspace{-0.2em}
-	\begin{center}
-		\textbf{Sine:} $+12.4$ pp accuracy, $+15.9$ pp macro-F1 \quad
-		\textbf{Bananas:} $+8.5$ pp, $+12.4$ pp
-	\end{center}
+	
+	\begingroup
+	\small
+	\setlength{\tabcolsep}{7pt}
+	\renewcommand{\arraystretch}{1.5}
+	
+	\begin{tabular}{@{}lcccc@{}}
+		\toprule
+		\textbf{Stream}
+		& \textbf{Accuracy (B $\rightarrow$ L)}
+		& \textbf{$\Delta$ (pp)}
+		& \textbf{Macro-F1 (B $\rightarrow$ L)}
+		& \textbf{$\Delta$ (pp)} \\
+		\midrule
+		
+		Sine
+		& $0.691 \rightarrow 0.815$
+		& \textcolor{sprucegreen}{\textbf{+12.4}}
+		& $0.646 \rightarrow 0.805$
+		& \textcolor{sprucegreen}{\textbf{+15.9}} \\
+		
+		Bananas
+		& $0.542 \rightarrow 0.627$
+		& \textcolor{sprucegreen}{\textbf{+8.5}}
+		& $0.462 \rightarrow 0.586$
+		& \textcolor{sprucegreen}{\textbf{+12.4}} \\
+		
+		Elec2
+		& $0.598 \rightarrow 0.591$
+		& $-0.7$
+		& $0.572 \rightarrow 0.575$
+		& $+0.3$ \\
+		
+		Agrawal
+		& $0.632 \rightarrow 0.632$
+		& $0.0$
+		& $0.632 \rightarrow 0.631$
+		& $-0.1$ \\
+		
+		\bottomrule
+	\end{tabular}
+	
+	\endgroup
+	
+	\vspace{1.2em}
+	
+	{\footnotesize
+		B = Baseline; L = Local dispersion.
+		Differences are measured in percentage points.
+	}
+	
+	\vspace{1.5em}
+	
+	\begin{block}{Key finding}
+		Local dispersion improves both metrics substantially
+		on Sine and Bananas, but produces negligible or mixed
+		differences on Elec2 and Agrawal.
+	\end{block}
+	
 \end{frame}
 
 % ===== 09 =====
+
 \begin{frame}{How did the rule radii evolve on Sine?}
 	\vspace{-0.3em}
+	
 	\begin{columns}[T,onlytextwidth]
-		\begin{column}{0.47\textwidth}
-			\centering
-			\includegraphics[width=\linewidth]{assets/sigma_global.png}
-			{\small \textbf{\textcolor{sprucegreen}{Baseline:}} radii are driven towards a shared value.}
+		
+		% LEFT: Descriptions and explanatory note
+		\begin{column}{0.34\textwidth}
+			
+			\begin{minipage}[t][0.82\textheight][t]{\linewidth}
+				
+				% Baseline description
+				\begin{minipage}[t][0.34\textheight][c]{\linewidth}
+					\raggedright
+					{\small
+						\textbf{\textcolor{sprucegreen}{Baseline:}}
+						Radii are driven towards a shared value.
+						\par}
+				\end{minipage}
+				
+				% Proposed description
+				\begin{minipage}[t][0.33\textheight][c]{\linewidth}
+					\raggedright
+					{\small
+						\textbf{\textcolor{sprucegreen}{Proposed:}}
+						Radii become heterogeneous, often smaller.
+						\par}
+				\end{minipage}
+				
+				\vfill
+				
+				% Explanatory note, confined to bottom-left
+				{\scriptsize\color{gray}\raggedright
+					Black indicates an absent rule. Dark purple means smaller $\sigma_r$; yellow means larger $\sigma_r$. Both panels use the same colour scale.
+					\par}
+				
+			\end{minipage}
+			
 		\end{column}
 		
-		\hspace{0.04\textwidth}
+		\hspace{0.02\textwidth}
 		
-		\begin{column}{0.47\textwidth}
+		% RIGHT: Larger heatmap
+		\begin{column}{0.64\textwidth}
 			\centering
-			\includegraphics[width=\linewidth]{assets/sigma_local.png}
-			{\small \textbf{\textcolor{sprucegreen}{Proposed:}} radii become heterogeneous, often smaller.}
+			\includegraphics[
+			width=\linewidth,
+			height=0.9\textheight,
+			keepaspectratio
+			]{../IEEE_Paper/figures/Sine_synth_sigma_heatmap}
 		\end{column}
+		
 	\end{columns}
-	
-	\vspace{0.8em}
-	
-	{\footnotesize\color{gray}
-		Black means the rule does not yet exist or no longer exists. Panel colours follow the same scale as in the source figure; darker purple indicates smaller $\sigma_r$, and yellow indicates larger $\sigma_r$.
-	}
 \end{frame}
+
 
 % ===== 10 =====
 \begin{frame}{Structure, resource cost, and stability}
@@ -318,10 +407,10 @@
 			\toprule
 			& Baseline & Local \\
 			\midrule
-			Sine     & 179.7 & 172.9 \\
-			Bananas  & 5.8   & 5.6   \\
-			Elec2    & 26.6  & 26.8  \\
-			Agrawal  & 90.6  & 93.4  \\
+			Sine     & 189.5 & 193.3 \\
+			Bananas  & 6.2   & 6.3   \\
+			Elec2    & 28.3  & 29.6  \\
+			Agrawal  & 92.3  & 93.5  \\
 			\bottomrule
 		\end{tabular}
 	\end{column}
@@ -407,23 +496,5 @@
 	\micronote{Updates apply when an observation is incorporated into the rule. The first rule has an initial radius of 1.0.}
 \end{frame}
 
-% ===== A2 =====
-\begin{frame}{Numerical results from the paper}
-	\centering
-	\begin{tabular}{@{}llrrrr@{}}
-		\toprule
-		Stream & Model & Final Acc. & Final F1 & Mean Acc. & Mean F1\\\midrule
-		\multirow{2}{*}{Sine} & Base & .691&.646&.694&.657\\
-		& Local & .815&.805&.816&.804\\\addlinespace[2pt]
-		\multirow{2}{*}{Bananas} & Base & .542&.462&.534&.458\\
-		& Local & .627&.586&.589&.510\\\addlinespace[2pt]
-		\multirow{2}{*}{Elec2} & Base & .598&.572&.613&.560\\
-		& Local & .591&.575&.614&.546\\\addlinespace[2pt]
-		\multirow{2}{*}{Agrawal} & Base & .632&.632&.650&.492\\
-		& Local & .632&.632&.650&.492\\\bottomrule
-	\end{tabular}
-	\vspace{0.7em}
-	\micronote{Mean values summarize within-run cumulative metric histories, not repeated-run uncertainty.}
-\end{frame}
 
 \end{document}
