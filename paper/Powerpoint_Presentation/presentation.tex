@@ -55,12 +55,47 @@
 
 % ===== 01 =====
 \begin{frame}[plain]
-	\titlepage
-	\vfill
-	\begin{center}
-		{\color{sprucegreen}\rule{0.6\textwidth}{1.2pt}}\\[-1pt]
-		{\scriptsize Data Stream Mining · NOVA Information Management School}
-	\end{center}
+	\begin{tikzpicture}[remember picture,overlay,every node/.style={anchor=west,inner sep=0pt}]
+		\coordinate (o) at ($(current page.north west)+(1.0cm,0)$);
+		\fill[sprucelight] (current page.north west) rectangle ($(current page.north east)+(0,-4.5cm)$);
+		\fill[sprucegreen] ($(current page.north west)+(0,-4.5cm)$) rectangle ($(current page.north east)+(0,-4.65cm)$);
+		\node[text=sprucedark] at ($(o)+(0,-1.7cm)$) {\fontsize{30}{34}\selectfont\bfseries Global or Local Dispersion?};
+		\node[text=sprucegreen] at ($(o)+(0,-3.2cm)$) {\fontsize{16}{20}\selectfont Rule-specific radius updates in an evolving UnimNeuron classifier};
+		\node[text=black!85] at ($(o)+(0,-5.5cm)$) {\Large\bfseries Louis Silva \ · \ Khadija Belhamra \ · \ Pedro Gomes};
+		\node[text=sprucedark] at ($(o)+(0,-6.4cm)$) {\Large T07 – Adaptive Rule Radius or Dispersion};
+		\node[text=midgray] at ($(o)+(0,-7.3cm)$) {\normalsize Data Stream Mining · NOVA Information Management School};
+		\node[text=midgray] at ($(o)+(0,-7.9cm)$) {\normalsize December 12, 2026};
+	\end{tikzpicture}
+\end{frame}
+
+% ===== 02b: classifier overview =====
+\begin{frame}{Background: the evolving UnimNeuron classifier}
+	\begin{columns}[T,onlytextwidth]
+		\column{0.52\textwidth}
+		\textbf{Prediction for one observation}\par\vspace{0.4em}
+		\begin{tikzpicture}[node distance=.2cm, every node/.style={align=center}]
+			\tikzset{flow/.style={draw=sprucedark!45,fill=pale,rounded corners=2pt,text width=6.9cm,minimum height=.62cm,font=\small}}
+			\node[flow] (a) {Observation $\mathbf{x}$};
+			\node[flow,below=of a] (b) {Gaussian membership per feature $a_{r,j}$\\[-1pt]{\footnotesize (width set by the radius $\sigma_r$)}};
+			\node[flow,below=of b] (c) {Feature relevance: $h_{r,j}=w_{r,j}\,a_{r,j}+(1-w_{r,j})\,e$};
+			\node[flow,below=of c] (d) {UnimNeuron ($e=0.5$): AND (min), OR (max) or COMP (mean)\\[-1pt]{\footnotesize gives the rule activation}};
+			\node[flow,below=of d] (e) {Activation-weighted vote of class probabilities: $\hat y$};
+			\foreach \u/\v in {a/b,b/c,c/d,d/e}{\draw[-{Stealth[length=2mm]},sprucegreen,thick] (\u)--(\v);}
+		\end{tikzpicture}
+		\column{0.45\textwidth}
+		\begin{block}{A rule stores}
+			\small centre $\mathbf{c}_r$, radius $\sigma_r$, support $n_r$, feature weights $\mathbf{w}_r$, class counts
+		\end{block}
+		\vspace{0.3em}
+		\textbf{Learning, one observation at a time}
+		\begin{itemize}\setlength{\itemsep}{0.35em}\small
+			\item Far from every rule ($\geq\sigma_g$, the global dispersion): \key{create a new rule}
+			\item Otherwise: the nearest rule updates its centre and radius
+			\item Class counts change only if $\mathbf{x}$ is within $3\sigma_r$ (\key{safe update}), with forgetting
+		\end{itemize}
+		\vspace{0.2em}
+		\micronote{The radius $\sigma_r$ shapes the memberships and the safe-update zone, which is why its update rule matters.}
+	\end{columns}
 \end{frame}
 
 % ===== 02 =====
@@ -73,7 +108,7 @@
 		\column{0.49\textwidth}
 		\textbf{Baseline}\par
 		\vspace{0.3em}
-		Each rule has its own $\sigma_r$, but updates move it towards the \emph{same global target} $\sigma_g$.
+		\parbox[t][1.7cm][t]{\linewidth}{Each rule has its own $\sigma_r$, but updates move it towards the \emph{same global target} $\sigma_g$.}
 		\vspace{0.65em}
 		\begin{tikzpicture}[x=1cm,y=1cm]
 			\fill[sprucedark!7,rounded corners=3pt] (0,0) rectangle (5.0,1.35);
@@ -83,7 +118,7 @@
 		\column{0.49\textwidth}
 		\textbf{Proposed}\par
 		\vspace{0.3em}
-		A rule estimates the dispersion of the observations it incorporates, producing a \emph{rule-specific target} $\delta_r$.
+		\parbox[t][1.7cm][t]{\linewidth}{A rule estimates the dispersion of the observations it incorporates, producing a \emph{rule-specific target} $\delta_r$.}
 		\vspace{0.65em}
 		\begin{tikzpicture}[x=1cm,y=1cm]
 			\fill[sprucedark!7,rounded corners=3pt] (0,0) rectangle (5.0,1.35);
@@ -99,7 +134,28 @@
 \begin{frame}{Why does the radius matter?}
 	\begin{columns}[T,onlytextwidth]
 		\column{0.62\textwidth}
-		%\includegraphics[width=\linewidth]{assets/gaussian_radii.pdf}
+		\centering
+		\begin{tikzpicture}[x=1.35cm,y=3.1cm]
+			% axes
+			\draw[->,midgray] (-3.1,0) -- (3.2,0) node[below left] {\scriptsize feature value $x_j$};
+			\draw[->,midgray] (0,-0.02) -- (0,1.18) node[right] {\scriptsize activation $a_{r,j}$};
+			% curves: small and large radius (illustrative sigma = 0.5 and 1.2)
+			\draw[sprucegreen,line width=1.6pt,domain=-3:3,samples=100,smooth]
+				plot (\x,{exp(-(\x)^2/(2*0.5^2))});
+			\draw[orange,line width=1.6pt,domain=-3:3,samples=100,smooth]
+				plot (\x,{exp(-(\x)^2/(2*1.2^2))});
+			% labels
+			\node[sprucegreen,font=\scriptsize\bfseries,anchor=east] at (-0.55,0.92) {small $\sigma_r$ (0.5): local};
+			\node[orange,font=\scriptsize\bfseries,anchor=east] at (-1.55,0.45) {large $\sigma_r$ (1.2): broad};
+			\node[font=\scriptsize,below] at (0,0) {$c_{r,j}$};
+			% a nearby observation
+			\draw[dashed,midgray] (1,0) -- (1,0.71);
+			\fill[sprucegreen] (1,{exp(-1/(2*0.5^2))}) circle (2.2pt);
+			\fill[orange] (1,{exp(-1/(2*1.2^2))}) circle (2.2pt);
+			\node[sprucegreen,font=\scriptsize,anchor=west] at (1.1,0.14) {0.14};
+			\node[orange,font=\scriptsize,anchor=west] at (1.1,0.74) {0.71};
+			\node[font=\scriptsize,below] at (1,0) {$x_j$};
+		\end{tikzpicture}
 		\column{0.36\textwidth}
 		\vspace{0.25em}
 		\textbf{Gaussian membership}
@@ -227,21 +283,21 @@
 % ===== 07 =====
 \begin{frame}{Evaluation protocol and data streams}
 	\begin{columns}[T,onlytextwidth]
-		\column{0.41\textwidth}
-		\textbf{Prequential evaluation}\par\vspace{0.5em}
-		\begin{tikzpicture}[node distance=.20cm, every node/.style={align=center}]
-			\tikzset{flow/.style={draw=sprucedark!45,fill=pale,rounded corners=2pt,text width=3.65cm,minimum height=.54cm,font=\small}}
-			\node[flow] (a) {Normalise $\mathbf{x}_t$ using past extrema};
+		\column{0.43\textwidth}
+		\textbf{Prequential (test-then-train)}\par\vspace{0.5em}
+		\begin{tikzpicture}[node distance=.22cm, every node/.style={align=center}]
+			\tikzset{flow/.style={draw=sprucedark!45,fill=pale,rounded corners=2pt,text width=5.3cm,minimum height=.6cm,font=\small}}
+			\node[flow] (a) {Scale $\mathbf{x}_t$ using past extrema};
 			\node[flow,below=of a] (b) {Predict $\hat y_t$};
-			\node[flow,below=of b] (c) {Score prediction against $y_t$};
+			\node[flow,below=of b] (c) {Score the prediction against $y_t$};
 			\node[flow,below=of c] (d) {Train on $(\mathbf{x}_t,y_t)$};
 			\draw[-{Stealth[length=2mm]},sprucegreen,thick] (a)--(b);
 			\draw[-{Stealth[length=2mm]},sprucegreen,thick] (b)--(c);
 			\draw[-{Stealth[length=2mm]},sprucegreen,thick] (c)--(d);
 		\end{tikzpicture}
 		\vspace{0.4em}
-		\scriptsize \\ Update scaling extrema \emph{after} transforming the observation. No warm-up period.
-		\column{0.57\textwidth}
+		\micronote{The scaling extrema are updated \emph{after} the observation is scaled. No warm-up period.}
+		\column{0.55\textwidth}
 		\textbf{Four evaluated streams}\par\vspace{0.5em}
 		\begin{tabular}{@{}lrrrl@{}}
 			\toprule
@@ -249,80 +305,30 @@
 			Sine & 40,000 & 2 & 2 & synthetic\\
 			Bananas & 5,000 & 2 & 2 & artificial\\
 			Elec2 & 10,000 & 8 & 2 & real\\
-			Agrawal & 20,000 & 9 & 2 & synthetic drift\\
+			Agrawal & 20,000 & 9 & 2 & synthetic, drift\\
 			\bottomrule
 		\end{tabular}
-		\vspace{0.55em}
-		\begin{itemize}\setlength{\itemsep}{0.45em}
-			\item Both models see the same observations in the same order.
-			\item Agrawal: concept transition centred at $t=10{,}000$; width $1{,}000$.
+		\micronote{Agrawal drift: centred at $t=10{,}000$, width $1{,}000$.}
+		\vspace{0.6em}
+		\begin{itemize}\setlength{\itemsep}{0.5em}
+			\item Same observations, same order and same hyperparameters for both models
+			\item Online min--max scaling, clipped to $[0,1]$
+			\item Metrics: cumulative accuracy and macro-F1
 		\end{itemize}
 	\end{columns}
 \end{frame}
 
 % ===== 08 =====
 \begin{frame}{Predictive results: improvements depend on the stream}
-	
 	\centering
-	
-	\begingroup
-	\small
-	\setlength{\tabcolsep}{7pt}
-	\renewcommand{\arraystretch}{1.5}
-	
-	\begin{tabular}{@{}lcccc@{}}
-		\toprule
-		\textbf{Stream}
-		& \textbf{Accuracy (B $\rightarrow$ L)}
-		& \textbf{$\Delta$ (pp)}
-		& \textbf{Macro-F1 (B $\rightarrow$ L)}
-		& \textbf{$\Delta$ (pp)} \\
-		\midrule
-		
-		Sine
-		& $0.691 \rightarrow 0.815$
-		& \textcolor{sprucegreen}{\textbf{+12.4}}
-		& $0.646 \rightarrow 0.805$
-		& \textcolor{sprucegreen}{\textbf{+15.9}} \\
-		
-		Bananas
-		& $0.542 \rightarrow 0.627$
-		& \textcolor{sprucegreen}{\textbf{+8.5}}
-		& $0.462 \rightarrow 0.586$
-		& \textcolor{sprucegreen}{\textbf{+12.4}} \\
-		
-		Elec2
-		& $0.598 \rightarrow 0.591$
-		& $-0.7$
-		& $0.572 \rightarrow 0.575$
-		& $+0.3$ \\
-		
-		Agrawal
-		& $0.632 \rightarrow 0.632$
-		& $0.0$
-		& $0.632 \rightarrow 0.631$
-		& $-0.1$ \\
-		
-		\bottomrule
-	\end{tabular}
-	
-	\endgroup
-	
-	\vspace{1.2em}
-	
-	{\footnotesize
-		B = Baseline; L = Local dispersion.
-		Differences are measured in percentage points.
-	}
-	
-	\vspace{1.5em}
-	
+	\includegraphics[width=0.92\linewidth,height=0.60\textheight,keepaspectratio]{../IEEE_Paper/figures/results_chart.pdf}\par
+	\micronote{Final prequential value per stream; labels show the change in percentage points (proposed $-$ baseline).}
+	\vfill
 	\begin{block}{Key finding}
 		Local dispersion improves both metrics substantially
 		on Sine and Bananas, but produces negligible or mixed
 		differences on Elec2 and Agrawal.
 	\end{block}
-	
 \end{frame}
 
 % ===== 09 =====
@@ -384,25 +390,22 @@
 
 % ===== 10 =====
 \begin{frame}{Structure, resource cost, and stability}
-\begin{columns}[T,onlytextwidth]
-	\begin{column}{0.54\textwidth}
+	\begin{columns}[T,onlytextwidth]
+		\column{0.53\textwidth}
 		\begin{block}{Rule evolution}
-			\begin{itemize}
-				\item Identical rule-count trajectories for both variants on the evaluated streams
-				\item On Sine: approximately 140 rules, below the cap of 500
-				\item Reason: rule creation uses $\sigma_g$, not $\sigma_r$; merging never becomes eligible
-			\end{itemize}
+			\parbox[t][3.3cm][t]{\linewidth}{\begin{itemize}\setlength{\itemsep}{0.5em}
+				\item Identical rule-count trajectories for both variants on every stream
+				\item On Sine: about 140 rules, well below the cap of 500
+				\item Why: rule creation uses $\sigma_g$, not $\sigma_r$, and merging never fires
+			\end{itemize}}
 		\end{block}
-	\end{column}
-	
-	\hspace{0.06\textwidth}
-	
-	\begin{column}{0.34\textwidth}
+		\column{0.43\textwidth}
 		\centering
+		\vspace{0.45em}
 		{\large\bfseries Processing time (s)}
-		
+
 		\vspace{0.4em}
-		
+
 		\begin{tabular}{lcc}
 			\toprule
 			& Baseline & Local \\
@@ -413,9 +416,13 @@
 			Agrawal  & 92.3  & 93.5  \\
 			\bottomrule
 		\end{tabular}
-	\end{column}
-\end{columns}
+	\end{columns}
+	\vspace{0.8em}
+	\begin{block}{Stability}
+		No prediction fallbacks for either model on any stream. The extension adds one scalar per rule and $O(d)$ work per update.
+	\end{block}
 \end{frame}
+
 
 % ===== 11 =====
 \begin{frame}{What do the different outcomes suggest?}
